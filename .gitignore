@@ -1,3 +1,7 @@
+# Projet
+*.bak
+.vscode/
+
 # Compiled Lua sources
 luac.out
 
