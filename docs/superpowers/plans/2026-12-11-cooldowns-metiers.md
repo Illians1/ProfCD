@@ -121,7 +121,7 @@ T.eq(ns.Util.CharKey("Thrall", "Ysondre"), "Thrall-Ysondre")
   - État partagé : `ns.db` (posé sur `ADDON_LOADED` de `ADDON_NAME`, avec `CooldownsMetiersDB = ns.db`) ; `ns.charKey` et `EnsureChar` sur `PLAYER_LOGIN`.
 - `tests/syntax.lua` : lit `ProfCD.toc`, vérifie `## Interface: 16001`, puis pour chaque fichier listé : `loadfile` sans erreur, première ligne `local ADDON_NAME, ns = ...`, absence de `goto`, `require` et `import(`, et absence de BOM UTF-8. Code de sortie 1 en cas d'échec.
 
-- [ ] **Étape 1 : écrire les tests qui échouent** (`tests/test_core.lua`) :
+- [x] **Étape 1 : écrire les tests qui échouent** (`tests/test_core.lua`) :
 
 ```lua
 local db = ns.Core.InitDB(nil); T.eq(db.schema, 1); T.eq(db.settings.soundKitID, 12889); T.eq(type(db.chars), "table")
@@ -140,10 +140,10 @@ M.advance(1); T.eq(n, 1)
 -- globaux (après T.load() du TOC complet) : M.globalsWritten ⊆ liste autorisée (Contraintes globales)
 ```
 
-- [ ] **Étape 2 : lancer** `luajit tests/run.lua`. Attendu : échecs sur `test_core`.
-- [ ] **Étape 3 : écrire `Core.lua`, `ProfCD.toc`, `tests/syntax.lua`.** Le TOC est en UTF-8 sans BOM, avec `## IconTexture: Interface\Icons\Trade_Alchemy`.
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` puis `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`.
-- [ ] **Étape 5 : commit** `feat: TOC, base de données et gestion des évènements`.
+- [x] **Étape 2 : lancer** `luajit tests/run.lua`. Attendu : échecs sur `test_core`.
+- [x] **Étape 3 : écrire `Core.lua`, `ProfCD.toc`, `tests/syntax.lua`.** Le TOC est en UTF-8 sans BOM, avec `## IconTexture: Interface\Icons\Trade_Alchemy`.
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` puis `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`.
+- [x] **Étape 5 : commit** `feat: TOC, base de données et gestion des évènements`.
 
 ---
 

@@ -8,6 +8,7 @@ local M = dofile("tests/mocks.lua")
 -- Liste explicite des fichiers de tests (chacun renvoie function(T)).
 local FILES = {
 	"tests/test_util.lua",
+	"tests/test_core.lua",
 }
 
 local T = {}

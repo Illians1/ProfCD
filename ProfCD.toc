@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Cooldowns Métiers
+## Notes: Recharges Arcanite et Étoffe lunaire de tous vos personnages.
+## Author: (à compléter)
+## Version: 1.0.0
+## SavedVariables: CooldownsMetiersDB
+## IconTexture: Interface\Icons\Trade_Alchemy
+## AddonCompartmentFunc: CooldownsMetiers_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: CooldownsMetiers_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: CooldownsMetiers_OnCompartmentLeave
+
+Locale.lua
+Data.lua
+Util.lua
+Core.lua
