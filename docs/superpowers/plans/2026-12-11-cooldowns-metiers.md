@@ -250,16 +250,16 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - `PLAYER_REGEN_ENABLED` et `ADDON_RESTRICTION_STATE_CHANGED` → si `pendingSpell`, `ScanSpells` (qui revérifie lui-même le secret).
 - `ScanSpells` : si `InCombatLockdown()` ou `C_Secrets.ShouldSpellCooldownBeSecret(id)` vrai (et non secret), ou si `ApplySpell` renvoie `"deferred"` → `pendingSpell = true` et on s'arrête ; sinon `pendingSpell = false`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent** (`T.load()` sur le TOC, puis `Fire("ADDON_LOADED","ProfessionCD")` et `Fire("PLAYER_LOGIN")`) :
+- [x] **Étape 1 : écrire les tests qui échouent** (`T.load()` sur le TOC, puis `Fire("ADDON_LOADED","ProfessionCD")` et `Fire("PLAYER_LOGIN")`) :
   1. `M.linked = true`, `Fire("TRADE_SKILL_SHOW")`, `M.advance(1)` → aucune entrée créée.
   2. `M.professionID = 171`, `M.recipeInfo[17187] = {learned=true}`, `M.recipeCD[17187] = 7200`, 5 `TRADE_SKILL_LIST_UPDATE` espacés de 0,1 s, puis `M.advance(1)` → `readyAt == M.now + 7200` (à ±1 s près), et `GetRecipeInfo` appelée une seule fois (compteur dans le mock).
   3. `Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 17187)` → `readyAt == M.now + 169200`, `source == "cast"` ; `M.advance(2.1)` → `ScanSpells` a lu `M.spellCD[17187]`.
   4. `M.combat = true`, `ScanSpells()` → `pendingSpell == true`, base inchangée ; `M.combat = false`, `M.spellCD` actif, `Fire("PLAYER_REGEN_ENABLED")` → base mise à jour, `pendingSpell == false`.
   5. `spellID = M.SECRET` dans `UNIT_SPELLCAST_SUCCEEDED` → aucune erreur, aucun `OnCast`.
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter le branchement.**
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [ ] **Étape 5 : commit** `feat: lecture des recharges en jeu (sources A, B, C)`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter le branchement.**
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
+- [x] **Étape 5 : commit** `feat: lecture des recharges en jeu (sources A, B, C)`.
 
 ---
 

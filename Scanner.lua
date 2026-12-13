@@ -4,9 +4,10 @@ local ADDON_NAME, ns = ...
 --   A : fenêtre de métier (GetRecipeCooldown), la référence ;
 --   B : API des sorts (C_Spell.GetSpellCooldown), secondaire ;
 --   C : lancement détecté, estimation par la durée nominale.
--- Les fonctions de ce fichier sont pures : elles reçoivent l'heure (now, temps
--- serveur ; gameNow, GetTime) et les valeurs lues. Le branchement sur les
--- évènements arrive à la tâche 5.
+-- La première partie contient les fonctions pures de fusion : elles reçoivent
+-- l'heure (now, temps serveur ; gameNow, GetTime) et les valeurs lues. La
+-- seconde lit l'API du jeu pour le personnage connecté et se branche sur les
+-- évènements.
 local Data, Util = ns.Data, ns.Util
 local Scanner = {}
 ns.Scanner = Scanner
@@ -158,3 +159,190 @@ function Scanner.ApplyCast(char, id, now)
 	entry.notified = false
 	return true
 end
+
+---------------------------------------------------------------------------
+-- Lecture en jeu (personnage connecté) et branchement sur les évènements
+---------------------------------------------------------------------------
+
+local Core = ns.Core
+local TIMING = Data.TIMING
+
+-- Lecture de C_Spell différée (combat, valeur secrète) : à refaire dès que possible.
+Scanner.pendingSpell = false
+
+-- Entrée du personnage connecté dans la base, ou nil.
+local function currentChar()
+	local db, key = ns.db, ns.charKey
+	if type(db) ~= "table" or type(db.chars) ~= "table" or key == nil then return nil end
+	local char = db.chars[key]
+	if type(char) ~= "table" then return nil end
+	return char
+end
+
+-- pcall si fn existe. Renvoie ok, retours.
+local function safe(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
+-- true seulement pour un true exact et non secret.
+local function isTrue(v)
+	return not IsSecret(v) and v == true
+end
+
+-- Valeur lue sous pcall ; nil si l'API manque ou lève une erreur.
+local function read(fn, ...)
+	local ok, v = safe(fn, ...)
+	if ok then return v end
+	return nil
+end
+
+-- Métier de la fenêtre ouverte, ou nil (fenêtre fermée : 0, constaté en jeu).
+local function openProfessionID()
+	local TS = C_TradeSkillUI
+	local info = read(TS and TS.GetBaseProfessionInfo)
+	if type(info) ~= "table" or IsSecret(info) then return nil end
+	local id = info.professionID
+	if IsSecret(id) or type(id) ~= "number" or id == 0 then return nil end
+	return id
+end
+
+-- true si la fenêtre ouverte est celle d'un métier suivi.
+local function trackedProfessionOpen()
+	local id = openProfessionID()
+	if not id then return false end
+	for _, recipe in pairs(Data.RECIPES) do
+		if recipe.skillLine == id then return true end
+	end
+	return false
+end
+
+-- §8.0 : métiers présents.
+function Scanner.ScanProfessions()
+	local char = currentChar()
+	if not char then return end
+	local skillSet = {}
+	local function pack(...) return { n = select("#", ...), ... } end
+	local r = pack(safe(GetProfessions))
+	if r[1] then
+		-- GetProfessions peut renvoyer des nil entre deux indices : on parcourt tout.
+		for i = 2, r.n do
+			local index = r[i]
+			if index ~= nil and not IsSecret(index) then
+				local p = { safe(GetProfessionInfo, index) }
+				local skillLine = p[1] and p[8] -- 7e retour de GetProfessionInfo
+				if not IsSecret(skillLine) and type(skillLine) == "number" then
+					skillSet[skillLine] = true
+				end
+			end
+		end
+	end
+	local book = C_SpellBook
+	local function isKnown(id)
+		return read(book and book.IsSpellKnown, id)
+	end
+	if Scanner.SyncProfessions(char, skillSet, isKnown) then Core.DataChanged() end
+end
+
+-- §8.1, source A : fenêtre de métier du joueur.
+function Scanner.ScanTradeSkill()
+	local char = currentChar()
+	local TS = C_TradeSkillUI
+	if not char or type(TS) ~= "table" then return end
+	if isTrue(read(TS.IsTradeSkillLinked)) or isTrue(read(TS.IsTradeSkillGuild))
+		or isTrue(read(TS.IsNPCCrafting)) then
+		return
+	end
+	local professionID = openProfessionID()
+	if not professionID then return end
+	local now = GetServerTime()
+	local changed = false
+	for _, id in ipairs(Data.ORDER) do
+		-- Hors du métier ouvert, GetRecipeCooldown renvoie nil et learned vaut
+		-- false (constaté en jeu) : la recette serait déclarée prête ou supprimée.
+		if Data.RECIPES[id].skillLine == professionID then
+			local info = read(TS.GetRecipeInfo, id)
+			local ok, cd = safe(TS.GetRecipeCooldown, id)
+			if Scanner.ApplyRecipe(char, id, info, ok, cd, now) then changed = true end
+		end
+	end
+	if changed then Core.DataChanged() end
+end
+
+-- §8.2, source B : API des sorts. Différée en combat ou si la recharge est secrète.
+function Scanner.ScanSpells()
+	local char = currentChar()
+	if not char or type(char.recipes) ~= "table" then return end
+	local combat = read(InCombatLockdown)
+	if isTrue(combat) or IsSecret(combat) then
+		Scanner.pendingSpell = true
+		return
+	end
+	local secrets, spell = C_Secrets, C_Spell
+	local now, gameNow = GetServerTime(), GetTime()
+	local updated, deferred = false, false
+	for _, id in ipairs(Data.ORDER) do
+		local entry = char.recipes[id]
+		if type(entry) == "table" then
+			if isTrue(read(secrets and secrets.ShouldSpellCooldownBeSecret, id)) then
+				deferred = true
+				break
+			end
+			local info = read(spell and spell.GetSpellCooldown, id)
+			local result = Scanner.ApplySpell(entry, info, now, gameNow)
+			if result == "deferred" then
+				deferred = true
+				break
+			elseif result == "updated" then
+				updated = true
+			end
+		end
+	end
+	Scanner.pendingSpell = deferred
+	if updated then Core.DataChanged() end
+end
+
+-- §8.3, source C : lancement réussi d'une recette suivie.
+function Scanner.OnCast(spellID)
+	local char = currentChar()
+	if not char then return end
+	if Scanner.ApplyCast(char, spellID, GetServerTime()) then Core.DataChanged() end
+end
+
+Core.On("PLAYER_ENTERING_WORLD", function()
+	Core.Debounce("enter", TIMING.loginSpell, function()
+		Scanner.ScanProfessions()
+		Scanner.ScanSpells()
+	end)
+end)
+
+local function onTradeSkill()
+	Core.Debounce("trade", TIMING.tradeDebounce, Scanner.ScanTradeSkill)
+end
+Core.On("TRADE_SKILL_SHOW", onTradeSkill)
+Core.On("TRADE_SKILL_LIST_UPDATE", onTradeSkill)
+Core.On("TRADE_SKILL_DATA_SOURCE_CHANGED", onTradeSkill)
+
+Core.On("SPELL_UPDATE_COOLDOWN", function()
+	Core.Debounce("spell", TIMING.spellDebounce, Scanner.ScanSpells)
+end)
+
+Core.OnUnit("UNIT_SPELLCAST_SUCCEEDED", "player", function(unit, castGUID, spellID)
+	local readable = not IsSecret(spellID)
+	if readable and Data.RECIPES[spellID] then Scanner.OnCast(spellID) end
+	-- F9 : C_Spell n'est pas encore à jour ; R2 : tout lancement peut changer
+	-- la recharge de l'Arcanite. Clé à part : SPELL_UPDATE_COOLDOWN ne peut pas
+	-- avancer cette relecture.
+	Core.Debounce("cast", TIMING.castDelay, Scanner.ScanSpells)
+	-- Même délai pour la fenêtre de métier : une lecture immédiate risquerait
+	-- une valeur pas encore à jour, et A peut déclarer une recette prête.
+	if readable and trackedProfessionOpen() then
+		Core.Debounce("trade", TIMING.castDelay, Scanner.ScanTradeSkill)
+	end
+end)
+
+local function retryPending()
+	if Scanner.pendingSpell then Scanner.ScanSpells() end
+end
+Core.On("PLAYER_REGEN_ENABLED", retryPending)
+Core.On("ADDON_RESTRICTION_STATE_CHANGED", retryPending)
