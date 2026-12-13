@@ -51,3 +51,6 @@ Data.GETTIME_WRAP = 4294967.296
 
 -- Longueur maximale (en octets) du texte de la bannière.
 Data.BANNER_MAX_BYTES = 110
+
+-- Icône de l'addon (TOC, bannière par défaut, bouton de minimap).
+Data.ICON = "Interface\\Icons\\Trade_Alchemy"

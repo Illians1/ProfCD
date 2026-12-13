@@ -307,7 +307,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - `RunLoginSummary` : affiche `chat` (si `settings.chat`), bannière et son si `banner`, puis `notified = true` sur `announced`.
   - Slash : `test` (bannière d'exemple et son, même si les réglages les coupent) ; `debug simuler <s>` (première recette présente du personnage, sinon Arcanite : `readyAt = now + s`, `source = "cast"`, `notified = false`, puis `DataChanged`) ; `son|banniere|chat on|off` (confirmation dans le chat).
 
-- [ ] **Étape 1 : écrire les tests qui échouent.** Préambule commun : `T.load()`, puis `Fire("ADDON_LOADED","ProfessionCD")`, `Fire("PLAYER_LOGIN")` et `Fire("PLAYER_ENTERING_WORLD", false, true)` pour démarrer Notify (sauf les tests 5 et 6).
+- [x] **Étape 1 : écrire les tests qui échouent.** Préambule commun : `T.load()`, puis `Fire("ADDON_LOADED","ProfessionCD")`, `Fire("PLAYER_LOGIN")` et `Fire("PLAYER_ENTERING_WORLD", false, true)` pour démarrer Notify (sauf les tests 5 et 6).
   1. Hors combat, `/pcd debug simuler 30`, `M.advance(32)` → une ligne contenant `"prête sur Thrall."`, `#M.sounds == 1`, bannière visible, `notified == true` ; `M.advance(120)` → rien de plus.
   2. `M.combat = true`, deux recettes simulées à 5 s → après échéance, 2 lignes de chat, `#M.sounds == 0`, bannière cachée ; `M.combat = false`, `Fire("PLAYER_REGEN_ENABLED")` → `#M.sounds == 1`, bannière contenant `"2 recharges prêtes"`.
   3. Deux échéances dans la même seconde → une seule bannière, un seul son.
@@ -316,10 +316,10 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   6. `Fire("PLAYER_ENTERING_WORLD", false, true)` (rechargement) → aucune ligne de résumé.
   7. `/pcd son off`, puis alerte → `#M.sounds == 0`. `/pcd test` → bannière visible et 1 son.
   8. `Banner.Show("a")` puis `Banner.Show("b")` → une seule frame créée, texte `"b"`.
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter `Banner.lua`, la partie runtime de `Notify.lua` et les commandes.** Ajouter `Notify.lua` et `Banner.lua` au TOC.
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [ ] **Étape 5 : commit** `feat: alertes chat, bannière et son`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter `Banner.lua`, la partie runtime de `Notify.lua` et les commandes.** Ajouter `Notify.lua` et `Banner.lua` au TOC.
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
+- [x] **Étape 5 : commit** `feat: alertes chat, bannière et son`.
 
 ---
 

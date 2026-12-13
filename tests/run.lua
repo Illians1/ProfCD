@@ -13,6 +13,7 @@ local FILES = {
 	"tests/test_scanner_merge.lua",
 	"tests/test_scanner_events.lua",
 	"tests/test_notify_logic.lua",
+	"tests/test_notify_runtime.lua",
 }
 
 local T = {}

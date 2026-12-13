@@ -15,4 +15,5 @@ Util.lua
 Core.lua
 Scanner.lua
 Notify.lua
+Banner.lua
 Slash.lua

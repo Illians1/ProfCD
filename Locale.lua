@@ -34,6 +34,20 @@ L.BANNER_MULTI = "%d recharges prêtes"
 L.BANNER_SEP = " · "
 L.BANNER_GROUP = "%s : %s" -- recette : noms
 
+L.TEST_BANNER = "Exemple : Arcanite prête sur %s."
+
+-- Réglages (/pcd son|banniere|chat on|off)
+L.SOUND_ON = "Son activé."
+L.SOUND_OFF = "Son coupé."
+L.BANNER_ON = "Bannière activée."
+L.BANNER_OFF = "Bannière coupée."
+L.CHAT_ON = "Messages de chat activés."
+L.CHAT_OFF = "Messages de chat coupés (le résumé de connexion et les alertes ne s'affichent plus dans le chat)."
+
+-- /pcd debug simuler
+L.SIMULATE_DONE = "Échéance simulée : %s pour %s dans %d s."
+L.SIMULATE_NO_CHAR = "Personnage pas encore chargé, réessaie dans quelques secondes."
+
 -- Infobulle du menu des addons
 L.TT_READY = "Prêtes : %d"
 L.TT_NEXT = "Prochaine : %s (%s) dans %s"

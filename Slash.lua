@@ -162,15 +162,84 @@ function Slash.Debug()
 end
 
 ---------------------------------------------------------------------------
+-- Alertes : simulation, test, réglages
+---------------------------------------------------------------------------
+
+local MAX_SIMULATE = 7 * 86400
+
+-- Fausse échéance dans `seconds` s sur le personnage connecté : sa première
+-- recette suivie, sinon l'Arcanite.
+function Slash.Simulate(seconds)
+	local db, key = ns.db, ns.charKey
+	local char = type(db) == "table" and type(db.chars) == "table" and key ~= nil and db.chars[key]
+	if type(char) ~= "table" then
+		Util.Print(L.SIMULATE_NO_CHAR)
+		return
+	end
+	if type(char.recipes) ~= "table" then char.recipes = {} end
+	local id
+	for _, rid in ipairs(Data.ORDER) do
+		if type(char.recipes[rid]) == "table" then
+			id = rid
+			break
+		end
+	end
+	id = id or Data.ORDER[1]
+	local entry = char.recipes[id]
+	if type(entry) ~= "table" then
+		entry = {}
+		char.recipes[id] = entry
+	end
+	local now = GetServerTime()
+	seconds = math.floor(seconds)
+	entry.readyAt = now + seconds
+	entry.source = "cast"
+	entry.notified = false
+	entry.updatedAt = now
+	Util.Print(format(L.SIMULATE_DONE, Data.RECIPES[id].label, tostring(char.name or key), seconds))
+	ns.Core.DataChanged()
+end
+
+-- Sous-commande on|off d'un réglage booléen. Autre argument : ligne d'aide.
+local function toggle(settingKey, onKey, offKey, helpKey)
+	return function(rest)
+		local v = tostring(rest or ""):lower()
+		local settings = ns.db and ns.db.settings
+		if (v ~= "on" and v ~= "off") or type(settings) ~= "table" then
+			Util.Print(L[helpKey])
+			return
+		end
+		settings[settingKey] = (v == "on")
+		Util.Print(v == "on" and L[onKey] or L[offKey])
+	end
+end
+
+---------------------------------------------------------------------------
 -- Sous-commandes et enregistrement
 ---------------------------------------------------------------------------
 
 handlers[""] = Slash.ShowHelp      -- remplacé par l'ouverture de la fenêtre (tâche 8)
 handlers.help = Slash.ShowHelp
 handlers.debug = function(rest)
-	if rest ~= "" then return Slash.ShowHelp() end -- « simuler » arrive à la tâche 7
-	Slash.Debug()
+	if rest == "" then return Slash.Debug() end
+	local sub, arg = Slash.Parse(rest)
+	if sub == "simuler" then
+		local n = tonumber(arg)
+		if not n or n ~= n or n < 0 or n > MAX_SIMULATE then
+			Util.Print(L.HELP_SIMULATE)
+			return
+		end
+		return Slash.Simulate(n)
+	end
+	Slash.ShowHelp()
 end
+handlers.test = function()
+	if ns.Notify and ns.Notify.Test then ns.Notify.Test() end
+end
+handlers.son = toggle("sound", "SOUND_ON", "SOUND_OFF", "HELP_SOUND")
+handlers.banniere = toggle("banner", "BANNER_ON", "BANNER_OFF", "HELP_BANNER")
+handlers["bannière"] = handlers.banniere
+handlers.chat = toggle("chat", "CHAT_ON", "CHAT_OFF", "HELP_CHAT")
 
 SLASH_PROFESSIONCD1 = "/pcd"
 SlashCmdList.PROFESSIONCD = function(msg)

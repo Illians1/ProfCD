@@ -171,3 +171,217 @@ function Notify.BuildLoginSummary(db, now)
 	end
 	return { chat = chat, banner = banner, announced = ready }
 end
+
+---------------------------------------------------------------------------
+-- En jeu : résumé de connexion, minuteurs, file d'alertes, bannière et son
+---------------------------------------------------------------------------
+
+local Core = ns.Core
+local TIMING = Data.TIMING
+local IsSecret = Util.IsSecret
+
+local started = false     -- résumé passé (ou /reload) : alertes de session actives
+local timers = {}         -- minuteurs des échéances futures
+local ticker              -- filet de sécurité (TIMING.safetyTick)
+local pending = {}        -- "clé\0recette" -> item, vidée par flush
+local flushScheduled = false
+local combatQueue = {}    -- items dont la bannière et le son attendent la fin du combat
+local lastSound           -- GetTime() du dernier son
+
+local function settings()
+	local db = ns.db
+	if type(db) == "table" and type(db.settings) == "table" then return db.settings end
+	return Data.DEFAULT_SETTINGS
+end
+
+local function itemID(it)
+	return tostring(it.key) .. "\0" .. tostring(it.recipeID)
+end
+
+-- Entrée de la base désignée par un item, ou nil.
+local function entryOf(it)
+	local db = ns.db
+	local chars = type(db) == "table" and db.chars
+	local char = type(chars) == "table" and chars[it.key]
+	local recipes = type(char) == "table" and char.recipes
+	local entry = type(recipes) == "table" and recipes[it.recipeID]
+	if type(entry) == "table" then return entry end
+	return nil
+end
+
+-- Appel protégé d'un indicateur du jeu. Une valeur secrète compte comme vraie
+-- (même règle que le Scanner pour le combat).
+local function flagged(fn, ...)
+	if type(fn) ~= "function" then return false end
+	local ok, v = pcall(fn, ...)
+	if not ok then return false end
+	if IsSecret(v) then return true end
+	return v == true or v == 1
+end
+
+local function inCombat()
+	return flagged(InCombatLockdown) or flagged(UnitAffectingCombat, "player")
+end
+
+local function recipeIcon(id)
+	local S = C_Spell
+	if type(S) == "table" and type(S.GetSpellTexture) == "function" then
+		local ok, tex = pcall(S.GetSpellTexture, id)
+		if ok and tex ~= nil and not IsSecret(tex) then return tex end
+	end
+	return nil
+end
+
+-- Son sur le canal Master. Sans `force` : réglage `sound` et écart minimal
+-- de TIMING.soundMinGap depuis le dernier son.
+local function playSound(force)
+	local s = settings()
+	if not force and not s.sound then return end
+	local now = GetTime and GetTime()
+	if type(now) ~= "number" then now = nil end
+	if not force and lastSound and now and now - lastSound < TIMING.soundMinGap then return end
+	local kit = s.soundKitID
+	if type(kit) ~= "number" then kit = Data.DEFAULT_SETTINGS.soundKitID end
+	if type(PlaySound) == "function" then pcall(PlaySound, kit, "Master") end
+	lastSound = now
+end
+
+local function printLines(lines)
+	if not settings().chat then return end
+	for _, line in ipairs(lines) do Util.Print(line) end
+end
+
+-- Bannière (si activée) et son pour ces items, sans test de combat.
+local function showAlert(items)
+	if #items == 0 then return end
+	if settings().banner and ns.Banner then
+		local _, text = Notify.BuildAlert(items)
+		ns.Banner.Show(text, recipeIcon(items[1].recipeID))
+	end
+	playSound(false)
+end
+
+-- Bannière et son tout de suite, ou à PLAYER_REGEN_ENABLED en combat.
+local function deliver(items)
+	if #items == 0 then return end
+	if inCombat() then
+		for _, it in ipairs(items) do combatQueue[#combatQueue + 1] = it end
+		return
+	end
+	showAlert(items)
+end
+
+local function flush()
+	flushScheduled = false
+	local items = {}
+	for _, it in pairs(pending) do items[#items + 1] = it end
+	pending = {}
+	table.sort(items, itemLess)
+	local now = GetServerTime()
+	local kept = {}
+	for _, it in ipairs(items) do
+		-- l'entrée a pu être oubliée ou reprogrammée pendant l'attente
+		local entry = entryOf(it)
+		if entry and entry.notified ~= true and Util.Status(entry, now) == "ready" then
+			entry.notified = true
+			kept[#kept + 1] = it
+		end
+	end
+	if #kept == 0 then return end
+	printLines((Notify.BuildAlert(kept)))
+	deliver(kept)
+end
+
+-- Ajoute des items à la file ; les alertes de la même seconde sont regroupées.
+function Notify.Alert(items)
+	if type(items) ~= "table" then return end
+	for _, it in ipairs(items) do
+		local id = itemID(it)
+		if not pending[id] then pending[id] = it end
+	end
+	if not flushScheduled and next(pending) ~= nil then
+		flushScheduled = true
+		C_Timer.After(1, flush)
+	end
+end
+
+-- Recettes prêtes pas encore annoncées. Les minuteurs passent un argument : ignoré.
+function Notify.CheckDue()
+	local db = ns.db
+	if type(db) ~= "table" then return end
+	local items = Notify.CollectDue(db, GetServerTime())
+	if #items > 0 then Notify.Alert(items) end
+end
+
+local function onTimer() Notify.CheckDue() end
+
+-- Annule et recrée un minuteur par échéance future (§9.2).
+function Notify.Reschedule()
+	if not started then return end
+	for i = #timers, 1, -1 do
+		timers[i]:Cancel()
+		timers[i] = nil
+	end
+	local db = ns.db
+	if type(db) ~= "table" then return end
+	for _, t in ipairs(Notify.ComputeTimers(db, GetServerTime())) do
+		timers[#timers + 1] = C_Timer.NewTimer(t.delay, onTimer)
+	end
+end
+
+function Notify.Start()
+	started = true
+	Notify.Reschedule()
+	if not ticker then ticker = C_Timer.NewTicker(TIMING.safetyTick, onTimer) end
+end
+
+-- Résumé de connexion (§9.1) ; les recettes annoncées passent à notified = true.
+function Notify.RunLoginSummary()
+	local db = ns.db
+	if type(db) ~= "table" then return end
+	local summary = Notify.BuildLoginSummary(db, GetServerTime())
+	printLines(summary.chat)
+	for _, it in ipairs(summary.announced) do
+		local entry = entryOf(it)
+		if entry then entry.notified = true end
+	end
+	if summary.banner then deliver(summary.announced) end
+end
+
+-- /pcd test : bannière et son d'exemple, même si les réglages les coupent.
+function Notify.Test()
+	local name = Util.PlayerName()
+	if IsSecret(name) or type(name) ~= "string" or name == "" then name = L.TITLE end
+	if ns.Banner then ns.Banner.Show(format(L.TEST_BANNER, name), recipeIcon(Data.ORDER[1])) end
+	playSound(true)
+end
+
+Core.OnChange(Notify.Reschedule)
+
+Core.On("PLAYER_ENTERING_WORLD", function(isInitialLogin)
+	if not IsSecret(isInitialLogin) and isInitialLogin == true then
+		-- après la première lecture de C_Spell (TIMING.loginSpell) et quand le chat est prêt
+		C_Timer.After(TIMING.loginSummary, function()
+			Notify.RunLoginSummary()
+			Notify.Start()
+		end)
+	else
+		Notify.Start()
+	end
+end)
+
+-- Fin du combat : une seule bannière et un seul son pour toute la file.
+Core.On("PLAYER_REGEN_ENABLED", function()
+	if #combatQueue == 0 then return end
+	local seen, items = {}, {}
+	for _, it in ipairs(combatQueue) do
+		local id = itemID(it)
+		if not seen[id] then
+			seen[id] = true
+			items[#items + 1] = it
+		end
+	end
+	combatQueue = {}
+	table.sort(items, itemLess)
+	showAlert(items)
+end)
