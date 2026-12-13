@@ -41,7 +41,7 @@
 1. **`GetProfessions()` vide au chargement** (données pas encore prêtes) : ne supprimer aucune entrée, sinon un alchimiste perd ses données. Testé tâche 4.
 2. **Noms accentués dans la bannière tronquée** (« Jaïna ») : couper sur une frontière de caractère UTF-8, jamais au milieu d'un octet multiple. Testé tâche 1.
 3. **Doublon à la connexion** : une recette prête doit apparaître dans le résumé, puis ne déclencher aucune alerte « en session » (ni minuteur ni ticker). Testé tâche 7.
-4. **`/pcd oublier thrall`** (minuscule) doit trouver `Thrall-Royaume`. Testé tâche 8.
+4. **`/pcd oublier thrall`** (minuscule) doit trouver `Thrall-Royaume`, et `/pcd oublier lyans` doit trouver « Lyans Minimage » (clé GUID, prénom non ambigu). Testé tâches 2 et 8.
 5. **SavedVariables partielles** (clé de réglage manquante, `chars` corrompu) : compléter avec les valeurs par défaut sans écraser les réglages existants. Testé tâche 2.
 
 ---
@@ -164,13 +164,27 @@ M.advance(1); T.eq(n, 1)
 - [x] **Étape 3 : écrire `Slash.lua`, l'ajouter au TOC.**
 - [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
 - [x] **Étape 5 : commit** `feat: commandes /pcd aide et /pcd debug`.
-- [ ] **Étape 6 : POINT D'ARRÊT.** Demander à l'utilisateur, en jeu : vérifier que l'addon n'est pas « périmé », puis lancer `/pcd debug` sur l'alchimiste fenêtre fermée, puis fenêtre d'Alchimie ouverte, idem sur le couturier (et après une autre transmutation si possible, pour R2). Il colle les sorties. Ensuite :
+- [x] **Étape 6 : POINT D'ARRÊT.** Demander à l'utilisateur, en jeu : vérifier que l'addon n'est pas « périmé », puis lancer `/pcd debug` sur l'alchimiste fenêtre fermée, puis fenêtre d'Alchimie ouverte, idem sur le couturier (et après une autre transmutation si possible, pour R2). Il colle les sorties. Ensuite :
   - skillLine ≠ 171 ou 197 → corriger `ns.Data.RECIPES` ;
   - `GetRecipeCooldown` absente ou erreur fenêtre ouverte → **s'arrêter et demander** ;
   - `C_Spell.GetSpellCooldown` actif fenêtre fermée → R1 résolu, les règles du §8.2 restent inchangées ;
   - icône du menu des addons absente → passer à `## IconAtlas` (R6) ;
   - consigner les constats dans `docs/superpowers/plans/2026-12-11-cooldowns-metiers.md` (section « Constats en jeu »), puis commit.
-  - **Reporté par l'utilisateur le 13/12/2026** : la tâche 4 (fonctions pures) a été faite sans attendre. Ce point d'arrêt est **obligatoire avant la tâche 5**.
+  - **Reporté par l'utilisateur le 13/12/2026** : la tâche 4 (fonctions pures) a été faite sans attendre, puis le point d'arrêt a été fait le même jour.
+
+#### Constats en jeu (13/12/2026)
+
+Personnage : Lyans Minimage, Alchimie 300 et Couture 300, client en anglais. `/pcd debug` lancé fenêtre fermée, fenêtre d'Alchimie ouverte, puis fenêtre de Couture ouverte.
+
+- **R7 confirmé :** skillLine 171 (Alchemy) et 197 (Tailoring). `Data.RECIPES` ne change pas.
+- **R1 résolu :** `C_Spell.GetSpellCooldown` renvoie la recharge des deux recettes même fenêtre fermée, sans valeur secrète. Champs : `activeCategory` (310 pour l'Arcanite), `duration`, `isActive`, `isEnabled`, `isOnGCD`, `modRate`, `startTime`, `timeUntilEndOfStartRecovery`.
+- **Contradiction avec le §7 : `startTime` retourné.** `startTime = 4138258.796` alors que `GetTime() = 8199.379`. `startTime − 4294967.296 + duration − GetTime()` donne exactement `timeUntilEndOfStartRecovery` (Arcanite 4292.121 ; Étoffe lunaire 114665.462) et la même valeur que `GetRecipeCooldown` fenêtre ouverte. L'utilisateur a choisi le correctif : `timeUntilEndOfStartRecovery` d'abord, sinon la correction du retour à zéro (`Data.GETTIME_WRAP`). Spec mise à jour.
+- **Source A :** fenêtre ouverte, les 4 retours de `GetRecipeCooldown` sont valides (`4244.86, false, 0, 0`). Fenêtre fermée, ou ouverte sur l'autre métier : `nil` et `GetRecipeInfo().learned == false`. Le filtre `professionID == skillLine` de la tâche 5 est indispensable. Fenêtre fermée, `GetBaseProfessionInfo().professionID` vaut 0.
+- **`C_SpellBook.IsSpellKnown`** vaut `true` pour les deux recettes. `C_Secrets.ShouldSpellCooldownBeSecret` vaut `false`.
+- **Contradiction avec le §7 : pas de royaume.** `GetRealmName()` et `GetNormalizedRealmName()` renvoient `""`. Les noms sont « Prénom Nom » : `UnitName` donne `Lyans`, `GetUnitName("player", true)` donne `Lyans Minimage`, `UnitGUID` donne `Player-6941-0079497D`. Décision de l'utilisateur : clé = GUID, `name` = nom complet, `/pcd oublier` accepte aussi le prénom s'il n'est pas ambigu. Spec mise à jour.
+- **R6 :** l'icône s'affiche dans le menu des addons.
+- **R2 :** toujours ouvert, pas d'autre transmutation testée. La parade reste en place.
+- **Libellés :** l'utilisateur veut le nom du jeu (`C_Spell.GetSpellName`) comme titre des blocs de la fenêtre (§10.2, inchangé). Le chat et la bannière gardent les libellés courts de `Locale.lua`.
 
 ---
 
@@ -228,7 +242,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
 - Produit : `ns.Scanner.ScanProfessions()`, `ns.Scanner.ScanTradeSkill()` (A), `ns.Scanner.ScanSpells()` (B), `ns.Scanner.OnCast(spellID)` (C), `ns.Scanner.pendingSpell` (bool). Chacune appelle `ns.Core.DataChanged()` si quelque chose a changé.
 - Branchements :
   - `PLAYER_ENTERING_WORLD` → après `TIMING.loginSpell` : `ScanProfessions` puis `ScanSpells` ;
-  - `TRADE_SKILL_SHOW/LIST_UPDATE/DATA_SOURCE_CHANGED` → `Debounce("trade", 0.5, ScanTradeSkill)`. `ScanTradeSkill` ignore une fenêtre liée, de guilde ou de PNJ, et ne traite que les recettes dont `skillLine == GetBaseProfessionInfo().professionID` ;
+  - `TRADE_SKILL_SHOW/LIST_UPDATE/DATA_SOURCE_CHANGED` → `Debounce("trade", 0.5, ScanTradeSkill)`. `ScanTradeSkill` ignore une fenêtre liée, de guilde ou de PNJ, et ne traite que les recettes dont `skillLine == GetBaseProfessionInfo().professionID`. Constaté en jeu : hors de ce métier, `GetRecipeCooldown` renvoie `nil` et `learned == false`, ce qui déclarerait la recette prête ou supprimerait son entrée ;
   - `SPELL_UPDATE_COOLDOWN` → `Debounce("spell", 1, ScanSpells)` ;
   - `OnUnit("UNIT_SPELLCAST_SUCCEEDED", "player")` → si `spellID` n'est pas secret : 17187/18560 → `OnCast` ; dans tous les cas, `ScanSpells` 2 s plus tard (R2), plus `ScanTradeSkill` si la fenêtre du métier correspondant est ouverte ;
   - `PLAYER_REGEN_ENABLED` et `ADDON_RESTRICTION_STATE_CHANGED` → si `pendingSpell`, `ScanSpells` (qui revérifie lui-même le secret).
@@ -319,7 +333,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - Clic droit sur une ligne → `StaticPopup_Show("PROFESSIONCD_FORGET", name)`. Sur confirmation : `ForgetChar`, puis `DataChanged`. Le texte de la confirmation est `FORGET_CONFIRM` ; `FORGET_MENU` sert d'infobulle de la ligne.
   - `ns.Compartment.FillTooltip(tooltip)` : ajoute titre, `TT_READY`, `TT_NEXT` si `FindNext`, `TT_CLICK` (réutilisé par la tâche 9).
   - Les trois globaux `ProfessionCD_OnCompartmentClick/Enter/Leave`, conformes au §10.1 (`GameTooltip:SetOwner(button, "ANCHOR_LEFT")`, puis `FillTooltip(GameTooltip)` et `Show`).
-  - Slash : `""` → `MainFrame.Toggle()` ; `oublier <Nom>` → `ForgetChar` (message de succès, ou d'introuvable) ; `reset` → `StaticPopup_Show("PROFESSIONCD_RESET")`, qui remplace `ns.db.chars` par `{}` puis appelle `EnsureChar` et `DataChanged`.
+  - Slash : `""` → `MainFrame.Toggle()` ; `oublier <Nom>` → `ForgetChar` (message de succès avec `char.name`, jamais la clé qui est un GUID, ou message d'introuvable) ; `reset` → `StaticPopup_Show("PROFESSIONCD_RESET")`, qui remplace `ns.db.chars` par `{}` puis appelle `EnsureChar` et `DataChanged`.
 
 - [ ] **Étape 1 : écrire les tests qui échouent :**
   1. `BuildRows` sur la base de la tâche 6 avec `currentKey = "Jaina-Ysondre"` → ordre `Jaina, Thrall, Uther` pour l'Arcanite, `rows[1].isMe == true`, `rows[3].status == "sync"`.

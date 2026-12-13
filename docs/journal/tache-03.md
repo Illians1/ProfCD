@@ -94,4 +94,4 @@ Message du commit : `feat: commandes /cdm aide et /cdm debug`.
 
 ## Point d'arrêt en jeu (étape 6)
 
-À faire par l'utilisateur ; voir le plan, tâche 3, étape 6.
+Fait par l'utilisateur le 13/12/2026, après la tâche 4. Les constats sont consignés dans le plan (tâche 3, section « Constats en jeu »). Deux contredisent la spec : `startTime` de `C_Spell` retourné sur 2³²/1000 s, et l'absence de royaume sur Forever. Corrigés dans le commit `fix: échéance C_Spell et clé de personnage sans royaume`.

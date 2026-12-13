@@ -75,5 +75,5 @@ Message du commit : `feat: fusion des sources de recharge`.
 
 ## Points à reprendre dans les tâches suivantes
 
-- **Avant la tâche 5 : point d'arrêt en jeu** (tâche 3, étape 6). Il faut vérifier en particulier que `C_Spell.GetSpellCooldown` renvoie bien un champ `isActive` sur Forever. Sans ce champ, `ApplySpell` renvoie toujours `"unchanged"` et la source B ne sert à rien. Il faudrait alors adapter la règle, par exemple avec `startTime > 0`.
+- **Fait le 13/12/2026 :** `isActive` existe bien. En revanche, le calcul par `startTime` était faux (retour à zéro sur 2³²/1000 s) : `ApplySpell` a été corrigé ensuite (voir les constats dans le plan). Note d'origine : **avant la tâche 5, point d'arrêt en jeu** (tâche 3, étape 6). Il faut vérifier en particulier que `C_Spell.GetSpellCooldown` renvoie bien un champ `isActive` sur Forever. Sans ce champ, `ApplySpell` renvoie toujours `"unchanged"` et la source B ne sert à rien. Il faudrait alors adapter la règle, par exemple avec `startTime > 0`.
 - **Tâche 5.** `ScanSpells` passe `GetServerTime()` et `GetTime()` à `ApplySpell`, puis traite `"deferred"` en posant `pendingSpell = true`. `ScanProfessions` construit `skillSet` à partir de `GetProfessions()`/`GetProfessionInfo()` (7ᵉ retour) et passe `C_SpellBook.IsSpellKnown` (s'il existe) comme `isKnown`.

@@ -67,7 +67,7 @@ Sauf mention contraire, vérifiés le 11/12/2026 dans le code de l'interface Bli
 | F5 | `C_TradeSkillUI.GetBaseProfessionInfo()` renvoie `ProfessionInfo` avec `professionID`, `professionName`, `skillLevel`, `maxSkillLevel` | `TradeSkillUITypesDocumentation.lua` |
 | F6 | `C_TradeSkillUI.IsTradeSkillLinked()`, `IsTradeSkillGuild()`, `IsNPCCrafting()` existent (fenêtre d'un autre joueur, de guilde, ou de PNJ) | Usages dans `Blizzard_ProfessionsFrame.lua` et `Blizzard_ProfessionsCrafting.lua` |
 | F7 | Évènements : `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, `TRADE_SKILL_CLOSE` | `TradeSkillUIDocumentation.lua` |
-| F8 | `C_Spell.GetSpellCooldown(spellID)` renvoie `SpellCooldownInfo` (`startTime`, `duration`, `isEnabled`, `isActive`, `modRate`…), base de temps `GetTime()`. Marquée `SecretWhenCooldownsRestricted` : valeurs secrètes pendant un combat, une rencontre, un mode défi ou un match JcJ. `isEnabled` et `isActive` ne sont jamais secrets | `SpellDocumentation.lua`, `SecretPredicatesDocumentation.lua`, Warcraft Wiki |
+| F8 | `C_Spell.GetSpellCooldown(spellID)` renvoie `SpellCooldownInfo` (`startTime`, `duration`, `isEnabled`, `isActive`, `modRate`…), base de temps `GetTime()`, mais `startTime` peut dépasser `GetTime()` de 2³²/1000 s (retour à zéro, constaté en jeu le 13/12/2026) ; sur Forever, le champ `timeUntilEndOfStartRecovery` donne directement le temps restant. Marquée `SecretWhenCooldownsRestricted` : valeurs secrètes pendant un combat, une rencontre, un mode défi ou un match JcJ. `isEnabled` et `isActive` ne sont jamais secrets | `SpellDocumentation.lua`, `SecretPredicatesDocumentation.lua`, Warcraft Wiki |
 | F9 | Les valeurs de `C_Spell.GetSpellCooldown` ne sont **pas encore à jour** quand `UNIT_SPELLCAST_SUCCEEDED` se déclenche | Warcraft Wiki, page `C_Spell.GetSpellCooldown` |
 | F10 | `UNIT_SPELLCAST_SUCCEEDED` (unitTarget, castGUID, spellID), marqué `SecretWhenUnitSpellCastRestricted`. `SPELL_UPDATE_COOLDOWN` (spellID?, baseSpellID?, category?…) | `UnitDocumentation.lua`, `SpellBookDocumentation.lua` |
 | F11 | `issecretvalue`, `canaccessvalue`, `C_Secrets.ShouldSpellCooldownBeSecret(spellID)`, évènement `ADDON_RESTRICTION_STATE_CHANGED`, `InCombatLockdown()` existent | Module API « forever » du Warcraft Wiki, `SecretPredicateAPIDocumentation.lua`, `RestrictedActionsDocumentation.lua` |
@@ -83,13 +83,13 @@ Sauf mention contraire, vérifiés le 11/12/2026 dans le code de l'interface Bli
 
 | # | Incertitude | Parade imposée |
 |---|---|---|
-| R1 | `C_Spell.GetSpellCooldown(17187 / 18560)` renvoie-t-il la recharge de la recette quand la fenêtre de métier est fermée ? Inconnu | Source secondaire seulement (§8). Elle ne peut **jamais** déclarer une recette prête. `/pcd debug` permet de trancher en jeu |
+| R1 | `C_Spell.GetSpellCooldown(17187 / 18560)` renvoie-t-il la recharge de la recette quand la fenêtre de métier est fermée ? Inconnu | Source secondaire seulement (§8). Elle ne peut **jamais** déclarer une recette prête. **Résolu le 13/12/2026** : la recharge est renvoyée même fenêtre fermée |
 | R2 | Recharge partagée entre l'Arcanite et les autres transmutations : sources contradictoires (une catégorie commune de 12 transmutations selon les données client relayées par kami-labs.fr ; « chaque transmutation a sa propre recharge » selon l'addon ProfessionCD ; non confirmé selon timesaver.gg) | Ne rien supposer. Toujours afficher la recharge **effective** de l'Arcanite lue via l'API. Relire après tout `SPELL_UPDATE_COOLDOWN`, tout lancement réussi du joueur et toute ouverture de la fenêtre d'Alchimie |
 | R3 | La recharge continue-t-elle hors connexion ? Comportement standard de WoW, mais non testé sur Forever (kami-labs.fr) | Stocker une échéance absolue en temps serveur, et resynchroniser à chaque connexion ou ouverture de métier du personnage |
 | R4 | `GetRecipeCooldown` est non documentée, donc susceptible de changer | Appel protégé par `pcall` + contrôle de type des retours |
 | R5 | Valeurs secrètes en combat ou en instance | Tester `issecretvalue` avant toute comparaison ou opération. Si secret ou restriction active : différer à `PLAYER_REGEN_ENABLED` ou au passage de `ADDON_RESTRICTION_STATE_CHANGED` à l'état inactif |
-| R6 | Icône `Interface\Icons\Trade_Alchemy` supposée présente | À vérifier en jeu, sinon passer à `IconAtlas` |
-| R7 | skillLine 171 (Alchimie) et 197 (Couture) : valeurs historiques | À confirmer avec `/pcd debug` |
+| R6 | Icône `Interface\Icons\Trade_Alchemy` supposée présente | **Résolu le 13/12/2026** : l'icône s'affiche dans le menu des addons |
+| R7 | skillLine 171 (Alchimie) et 197 (Couture) : valeurs historiques | **Résolu le 13/12/2026** : 171 et 197 confirmés |
 | R8 | `isDayCooldown` vrai = la recharge se termine à la réinitialisation quotidienne | `cooldown` reste un nombre de secondes : même traitement |
 
 ## 6. Architecture
@@ -166,9 +166,9 @@ ProfessionCDDB = {
     minimap = { hide = false, angle = 225 },  -- angle en degrés (0 = droite, 90 = haut)
   },
   chars = {
-    ["Nom-Royaume"] = {
-      name = "Nom",
-      realm = "Royaume",
+    ["Player-6941-0079497D"] = {   -- UnitGUID("player")
+      name = "Prénom Nom",     -- GetUnitName("player", true), sinon UnitName
+      realm = nil,             -- royaume s'il existe (vide sur Forever)
       class = "MAGE",          -- classFile, pour la couleur
       lastSeen = 1765480000,   -- GetServerTime()
       recipes = {
@@ -187,11 +187,11 @@ ProfessionCDDB = {
 
 Règles :
 
-- Clé personnage : `UnitName("player") .. "-" .. GetNormalizedRealmName()`.
+- Clé personnage : `UnitGUID("player")`. Forever n'a pas de royaume (`GetRealmName()` et `GetNormalizedRealmName()` renvoient `""`) et deux personnages peuvent avoir le même prénom. Secours si le GUID manque : `Nom-Royaume`, ou le nom seul si le royaume est vide.
 - Entrée de recette absente = le personnage n'a pas le métier ou ne connaît pas la recette → non affiché.
 - `readyAt` est toujours en temps serveur (`GetServerTime()`).
   - Depuis `GetRecipeCooldown` : `readyAt = GetServerTime() + cooldown`.
-  - Depuis `C_Spell` : `readyAt = GetServerTime() + (info.startTime + info.duration - GetTime())`.
+  - Depuis `C_Spell` : `readyAt = GetServerTime() + restant`, avec `restant = info.timeUntilEndOfStartRecovery` s'il existe ; sinon `info.startTime + info.duration - GetTime()`, après avoir retiré 4294967.296 à `startTime` s'il dépasse `GetTime()` de plus de `duration`.
 - État affiché :
   - `readyAt == nil` → « À synchroniser » ;
   - `readyAt <= GetServerTime()` → « Prêt » ;
@@ -230,7 +230,7 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 - Pour chaque recette dont l'entrée existe :
   1. Si `C_Secrets.ShouldSpellCooldownBeSecret(id)` est vrai ou si une restriction est active → différer.
   2. `info = C_Spell.GetSpellCooldown(id)`. Si `nil`, ou si `startTime` / `duration` est secret → ne rien changer.
-  3. Si `info.isActive` et `info.duration > 60` → `readyAt = now + (info.startTime + info.duration - GetTime())`, `known = true`, `source = "spell"`.
+  3. Si `info.isActive` et `info.duration > 60` → `readyAt = now + restant` (formule du §7), `known = true`, `source = "spell"`.
   4. Sinon → **ne rien changer** (R1 : une absence de recharge ici ne prouve rien).
 
 ### 8.3 Source C : détection du lancement
