@@ -23,7 +23,7 @@ L.FMT_DH = "%d j %d h"
 
 -- Résumé de connexion
 L.SUMMARY_READY = "%s prête : %s"
-L.SUMMARY_NEXT = "Aucune recharge prête. Prochaine : %s (%s) dans %s."
+L.SUMMARY_WAIT = "%s : %s dans %s" -- recette : personnage dans temps restant
 L.SUMMARY_NO_DATA = "Ouvre la fenêtre d'Alchimie ou de Couture de tes personnages pour les enregistrer."
 L.SUMMARY_SYNC = "À synchroniser : %s"
 L.SYNC_ITEM = "%s (%s)" -- personnage (recette)
@@ -49,8 +49,7 @@ L.SIMULATE_DONE = "Échéance simulée : %s pour %s dans %d s."
 L.SIMULATE_NO_CHAR = "Personnage pas encore chargé, réessaie dans quelques secondes."
 
 -- Infobulle du menu des addons
-L.TT_READY = "Prêtes : %d"
-L.TT_NEXT = "Prochaine : %s (%s) dans %s"
+L.TT_RECIPE_VALUE = "%s (%s)" -- état ou temps restant (personnages)
 L.TT_CLICK = "Clic : afficher la liste"
 
 -- Bouton de minimap (/pcd minimap on|off)

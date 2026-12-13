@@ -23,17 +23,10 @@ local function names(items)
 	return table.concat(out, ",")
 end
 
-local function hasLine(lines, needle)
-	for _, l in ipairs(lines) do
-		if l:find(needle, 1, true) then return true end
-	end
-	return false
-end
-
 return function(T)
 	local now = 1765480000
 
-	T.test("CollectReady, CollectDue, CountReady", function()
+	T.test("CollectReady, CollectDue", function()
 		local ns = T.load()
 		local N, db = ns.Notify, F.notifyBase(now)
 		local ready = N.CollectReady(db, now)
@@ -41,7 +34,6 @@ return function(T)
 		T.eq(ready[1].key, "Jaina-Ysondre"); T.eq(ready[1].recipeID, 17187)
 		local due = N.CollectDue(db, now)
 		T.eq(#due, 1); T.eq(due[1].name, "Jaina")
-		T.eq(N.CountReady(db, now), 2)
 	end)
 
 	T.test("ComputeTimers : échéances futures seulement", function()
@@ -51,18 +43,32 @@ return function(T)
 		T.eq(timers[1].key, "Malfurion-Ysondre"); T.eq(timers[1].recipeID, 18560); T.eq(timers[1].delay, 18721)
 	end)
 
-	T.test("FindNext", function()
+	T.test("RecipeStatus : une entrée par recette présente, dans l'ordre", function()
 		local ns = T.load()
 		local N = ns.Notify
-		local nx = N.FindNext(F.notifyBase(now), now)
-		T.eq(nx.name, "Malfurion"); T.eq(nx.key, "Malfurion-Ysondre"); T.eq(nx.recipeID, 18560); T.eq(nx.remaining, 18720)
-		T.eq(N.FindNext({ chars = {} }, now), nil)
-		-- égalité : Arcanite avant Étoffe lunaire
-		local db = { chars = {
-			a = { name = "Zed", recipes = { [18560] = { readyAt = now + 60 } } },
+		local st = N.RecipeStatus(F.notifyBase(now), now)
+		T.eq(#st, 2)
+		T.eq(st[1].recipeID, 17187)
+		T.eq(table.concat(st[1].ready, ","), "Jaina,Thrall"); T.eq(st[1].next, nil)
+		T.eq(table.concat(st[1].sync, ","), "Uther")
+		T.eq(st[2].recipeID, 18560)
+		T.eq(#st[2].ready, 0); T.eq(#st[2].sync, 0)
+		T.eq(st[2].next.name, "Malfurion"); T.eq(st[2].next.remaining, 18720)
+		-- base vide, ou une seule recette présente
+		T.eq(#N.RecipeStatus({ chars = {} }, now), 0)
+		T.eq(#N.RecipeStatus(nil, now), 0)
+		local db = { chars = { m = { name = "Malfurion", recipes = { [18560] = { readyAt = now + 60 } } } } }
+		st = N.RecipeStatus(db, now)
+		T.eq(#st, 1); T.eq(st[1].recipeID, 18560)
+		-- prochaine échéance : la plus proche ; à égalité, le nom
+		db = { chars = {
+			a = { name = "Zed", recipes = { [17187] = { readyAt = now + 60 } } },
 			b = { name = "Ana", recipes = { [17187] = { readyAt = now + 60 } } },
+			c = { name = "Bob", recipes = { [17187] = { readyAt = now + 30 } } },
 		} }
-		T.eq(N.FindNext(db, now).recipeID, 17187)
+		T.eq(N.RecipeStatus(db, now)[1].next.name, "Bob")
+		db.chars.c = nil
+		T.eq(N.RecipeStatus(db, now)[1].next.name, "Ana")
 	end)
 
 	T.test("BuildLoginSummary : prêts, rappel À synchroniser, bannière", function()
@@ -70,8 +76,9 @@ return function(T)
 		local db = F.notifyBase(now)
 		local s = ns.Notify.BuildLoginSummary(db, now)
 		T.eq(s.chat[1], "Arcanite prête : Jaina, Thrall")
-		T.ok(hasLine(s.chat, "À synchroniser : Uther (Arcanite)"), "ligne À synchroniser")
-		T.eq(#s.chat, 2)
+		T.eq(s.chat[2], "Étoffe lunaire : Malfurion dans 5 h 12 min")
+		T.eq(s.chat[3], "À synchroniser : Uther (Arcanite)")
+		T.eq(#s.chat, 3)
 		T.eq(s.banner:sub(1, #"2 recharges prêtes · Arcanite : Jaina, Thrall"), "2 recharges prêtes · Arcanite : Jaina, Thrall")
 		T.eq(#s.announced, 2); T.eq(names(s.announced), "Jaina,Thrall")
 		-- la base n'est pas modifiée
@@ -79,14 +86,28 @@ return function(T)
 		T.eq(db.chars["Thrall-Ysondre"].recipes[17187].notified, true)
 	end)
 
-	T.test("BuildLoginSummary : aucun prêt, prochaine échéance", function()
+	T.test("BuildLoginSummary : aucun prêt, prochaine échéance de chaque recette", function()
 		local ns = T.load()
 		local db = F.notifyBase(now)
 		db.chars["Thrall-Ysondre"].recipes[17187].readyAt = now + 90000
 		db.chars["Jaina-Ysondre"].recipes[17187].readyAt = now + 90000
 		local s = ns.Notify.BuildLoginSummary(db, now)
-		T.eq(s.chat[1], "Aucune recharge prête. Prochaine : Étoffe lunaire (Malfurion) dans 5 h 12 min.")
+		T.eq(s.chat[1], "Arcanite : Jaina dans 1 j 1 h")
+		T.eq(s.chat[2], "Étoffe lunaire : Malfurion dans 5 h 12 min")
+		T.eq(#s.chat, 3)
 		T.eq(s.banner, nil); T.eq(#s.announced, 0)
+	end)
+
+	T.test("BuildLoginSummary : recette absente ou seulement à synchroniser, pas de ligne", function()
+		local ns = T.load()
+		local db = { chars = {
+			u = { name = "Uther", recipes = { [17187] = { known = true } } },
+			m = { name = "Malfurion", recipes = { [18560] = { readyAt = now + 18720 } } },
+		} }
+		local s = ns.Notify.BuildLoginSummary(db, now)
+		T.eq(s.chat[1], "Étoffe lunaire : Malfurion dans 5 h 12 min")
+		T.eq(s.chat[2], "À synchroniser : Uther (Arcanite)")
+		T.eq(#s.chat, 2)
 	end)
 
 	T.test("BuildLoginSummary : base vide", function()
@@ -101,7 +122,7 @@ return function(T)
 		local ns = T.load()
 		local db = { chars = { m = { name = "Malfurion", recipes = { [18560] = { readyAt = now } } } } }
 		local s = ns.Notify.BuildLoginSummary(db, now)
-		T.eq(s.chat[1], "Étoffe lunaire prête : Malfurion")
+		T.eq(s.chat[1], "Étoffe lunaire prête : Malfurion"); T.eq(#s.chat, 1)
 		T.eq(s.banner, "Étoffe lunaire prête sur Malfurion.")
 	end)
 

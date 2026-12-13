@@ -112,7 +112,7 @@ return function(T)
 		T.eq(L.PREFIX, "[ProfessionCD]"); T.eq(L.TITLE, "ProfessionCD")
 		T.eq(L.ARCANITE, "Arcanite"); T.eq(L.MOONCLOTH, "Étoffe lunaire")
 		T.eq(L.SYNC, "À synchroniser"); T.eq(L.FMT_HM, "%d h %02d min")
-		T.eq(L.SUMMARY_NEXT, "Aucune recharge prête. Prochaine : %s (%s) dans %s.")
+		T.eq(L.SUMMARY_WAIT, "%s : %s dans %s"); T.eq(L.TT_RECIPE_VALUE, "%s (%s)")
 		T.eq(L.ALERT_ONE, "%s prête sur %s."); T.eq(L.BANNER_MULTI, "%d recharges prêtes")
 		T.eq(L.RESET_CONFIRM, "Effacer toutes les données de ProfessionCD ?")
 		for _, k in ipairs({ "HELP_HELP", "HELP_TOGGLE", "HELP_TEST", "HELP_DEBUG", "HELP_SIMULATE",

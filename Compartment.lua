@@ -8,18 +8,30 @@ ns.Compartment = Compartment
 
 local format = string.format
 
--- Titre, nombre de recettes prêtes, prochaine échéance, aide au clic.
+local COLOR_READY = { 0.25, 1, 0.25 }
+local COLOR_WAIT = { 1, 1, 1 }
+local COLOR_SYNC = { 0.6, 0.6, 0.6 }
+
+-- Titre, une ligne par recette présente (prêts, sinon prochaine échéance,
+-- sinon personnages à synchroniser), aide au clic.
 function Compartment.FillTooltip(tip)
 	local db = ns.db
-	local now = GetServerTime()
-	local hasDB = type(db) == "table"
 	tip:SetText(L.TITLE)
-	tip:AddLine(format(L.TT_READY, hasDB and ns.Notify.CountReady(db, now) or 0), 1, 1, 1)
-	local nx = hasDB and ns.Notify.FindNext(db, now)
-	if nx then
-		local recipe = Data.RECIPES[nx.recipeID]
-		local label = recipe and recipe.label or tostring(nx.recipeID)
-		tip:AddLine(format(L.TT_NEXT, label, nx.name, Util.FormatRemaining(nx.remaining)), 1, 1, 1)
+	if type(db) == "table" then
+		for _, s in ipairs(ns.Notify.RecipeStatus(db, GetServerTime())) do
+			local recipe = Data.RECIPES[s.recipeID]
+			local label = recipe and recipe.label or tostring(s.recipeID)
+			local value, color
+			if #s.ready > 0 then
+				value, color = format(L.TT_RECIPE_VALUE, L.READY, Util.JoinNames(s.ready)), COLOR_READY
+			elseif s.next then
+				value = format(L.TT_RECIPE_VALUE, Util.FormatRemaining(s.next.remaining), s.next.name)
+				color = COLOR_WAIT
+			else
+				value, color = format(L.TT_RECIPE_VALUE, L.SYNC, Util.JoinNames(s.sync)), COLOR_SYNC
+			end
+			tip:AddDoubleLine(label, value, 1, 0.82, 0, color[1], color[2], color[3])
+		end
 	end
 	tip:AddLine(L.TT_CLICK, 0.6, 0.6, 0.6)
 end

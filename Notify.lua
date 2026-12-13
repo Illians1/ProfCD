@@ -77,24 +77,48 @@ function Notify.ComputeTimers(db, now)
 	return timers
 end
 
--- Prochaine échéance : { key, name, recipeID, remaining } ou nil.
-function Notify.FindNext(db, now)
-	local best
+local function namesOf(items)
+	table.sort(items, itemLess)
+	local out = {}
+	for i, it in ipairs(items) do out[i] = it.name end
+	return out
+end
+
+-- État de chaque recette présente dans la base, dans l'ordre de Data.ORDER :
+-- { recipeID, ready = { noms }, next = { key, name, remaining } | nil, sync = { noms } }.
+-- next est l'échéance future la plus proche (à égalité, le nom).
+function Notify.RecipeStatus(db, now)
+	local byID = {}
 	eachEntry(db, function(key, char, id, entry)
-		local readyAt = entry.readyAt
-		if type(readyAt) == "number" and readyAt > now then
-			local cand = { key = key, name = displayName(key, char), recipeID = id, remaining = readyAt - now }
-			if not best or cand.remaining < best.remaining
-				or (cand.remaining == best.remaining and itemLess(cand, best)) then
-				best = cand
+		if entry.readyAt ~= nil and type(entry.readyAt) ~= "number" then return end
+		local s = byID[id]
+		if not s then
+			s = { ready = {}, sync = {} }
+			byID[id] = s
+		end
+		local item = { key = key, name = displayName(key, char), recipeID = id }
+		local status, remaining = Util.Status(entry, now)
+		if status == "ready" then
+			s.ready[#s.ready + 1] = item
+		elseif status == "sync" then
+			s.sync[#s.sync + 1] = item
+		else
+			item.remaining = remaining
+			local best = s.next
+			if not best or remaining < best.remaining
+				or (remaining == best.remaining and itemLess(item, best)) then
+				s.next = item
 			end
 		end
 	end)
-	return best
-end
-
-function Notify.CountReady(db, now)
-	return #Notify.CollectReady(db, now)
+	local list = {}
+	for _, id in ipairs(Data.ORDER) do
+		local s = byID[id]
+		if s then
+			list[#list + 1] = { recipeID = id, ready = namesOf(s.ready), next = s.next, sync = namesOf(s.sync) }
+		end
+	end
+	return list
 end
 
 -- Noms groupés par recette, dans l'ordre de Data.ORDER, en gardant l'ordre des items.
@@ -146,14 +170,14 @@ function Notify.BuildLoginSummary(db, now)
 		return { chat = chat, banner = nil, announced = ready }
 	end
 
-	if #ready > 0 then
-		for _, g in ipairs(groupByRecipe(ready)) do
-			chat[#chat + 1] = format(L.SUMMARY_READY, label(g.recipeID), Util.JoinNames(g.names))
-		end
-	else
-		local nx = Notify.FindNext(db, now)
-		if nx then
-			chat[#chat + 1] = format(L.SUMMARY_NEXT, label(nx.recipeID), nx.name, Util.FormatRemaining(nx.remaining))
+	-- Une ligne par recette : ses personnages prêts, sinon sa prochaine échéance.
+	-- Une recette dont tous les personnages sont à synchroniser n'a que la ligne de rappel.
+	for _, s in ipairs(Notify.RecipeStatus(db, now)) do
+		if #s.ready > 0 then
+			chat[#chat + 1] = format(L.SUMMARY_READY, label(s.recipeID), Util.JoinNames(s.ready))
+		elseif s.next then
+			chat[#chat + 1] = format(L.SUMMARY_WAIT, label(s.recipeID), s.next.name,
+				Util.FormatRemaining(s.next.remaining))
 		end
 	end
 

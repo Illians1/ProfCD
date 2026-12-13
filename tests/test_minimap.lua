@@ -135,7 +135,7 @@ return function(T)
 		local btn = ns.MinimapButton.button
 		btn.scripts.OnEnter(btn)
 		T.ok(has(M.tooltip, "ProfessionCD"), "titre absent")
-		T.ok(has(M.tooltip, "Prêtes : 2"), "nombre de prêtes absent")
+		T.ok(has(M.tooltip, "Prêt (Jaina, Thrall)"), "ligne de l'Arcanite absente")
 		T.ok(has(M.tooltip, "Clic : afficher la liste"), "aide au clic absente")
 		T.ok(has(M.tooltip, "Glisser : déplacer le bouton"), "aide au glisser absente")
 		T.ok(GameTooltip:IsShown(), "infobulle cachée")

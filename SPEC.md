@@ -245,14 +245,13 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 ### 9.1 Résumé de connexion
 
 - Quand : `PLAYER_ENTERING_WORLD` avec `isInitialLogin == true`, 8 s après (chat prêt) et après la première lecture de la source B. Pas de résumé sur un simple `/reload`.
-- Chat, une ligne par recette ayant au moins un personnage prêt :
+- Chat, une ligne par recette présente dans la base : ses personnages prêts, sinon sa prochaine échéance (décision de l'utilisateur du 13/12/2026 : les deux recharges sont toujours visibles). Une recette qu'aucun personnage ne possède n'a pas de ligne ; une recette dont tous les personnages sont « À synchroniser » n'a que la ligne de rappel.
 
   ```
-  [ProfessionCD] Arcanite prête : Thrall, Jaina
-  [ProfessionCD] Étoffe lunaire prête : Malfurion
+  [ProfessionCD] Arcanite prête : Jaina, Thrall
+  [ProfessionCD] Étoffe lunaire : Malfurion dans 5 h 12 min
   ```
 
-- Rien de prêt : une ligne, par exemple `Aucune recharge prête. Prochaine : Arcanite (Thrall) dans 5 h 12 min.`
 - Aucune donnée : `Ouvre la fenêtre d'Alchimie ou de Couture de tes personnages pour les enregistrer.`
 - Personnages « À synchroniser » : une ligne de rappel dans le chat, sans bannière.
 - Bannière et son : seulement si au moins une recette est prête. Exemple : `3 recharges prêtes · Arcanite : Thrall, Jaina · Étoffe lunaire : Malfurion` (tronquer proprement si trop long).
@@ -289,8 +288,7 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 - `ProfessionCD_OnCompartmentClick(addonName, buttonName)` : ouvre ou ferme la fenêtre (clic gauche comme droit).
 - `ProfessionCD_OnCompartmentEnter(addonName, button)` : infobulle `GameTooltip` ancrée sur `button` :
   - titre `ProfessionCD` ;
-  - `Prêtes : 2` ;
-  - `Prochaine : Étoffe lunaire (Malfurion) dans 3 h 05 min` ;
+  - une ligne double par recette présente dans la base (même règle que le résumé de connexion, §9.1) : libellé à gauche ; à droite `Prêt (Jaina, Thrall)` en vert, sinon `3 h 05 min (Malfurion)` pour la prochaine échéance, sinon `À synchroniser (Uther)` en gris ;
   - `Clic : afficher la liste`.
 - `ProfessionCD_OnCompartmentLeave` : `GameTooltip:Hide()`.
 
