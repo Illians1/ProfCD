@@ -276,7 +276,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
 - `ns.Notify.BuildAlert(items) -> chatLines, bannerText` : chat = une ligne `ALERT_ONE` par item. Bannière : 1 item → la même phrase ; plusieurs → `BANNER_MULTI` + ` · Arcanite : A, B · Étoffe lunaire : C`, passée dans `Util.Truncate(…, Data.BANNER_MAX_BYTES)`.
 - `ns.Notify.BuildLoginSummary(db, now) -> {chat = {...}, banner = string|nil, announced = items}`. Une ligne `SUMMARY_READY` par recette ayant des prêts ; sinon `SUMMARY_NEXT` si `FindNext` trouve une échéance ; `SUMMARY_NO_DATA` si aucune entrée de recette dans toute la base ; une ligne `SUMMARY_SYNC` pour les personnages sans `readyAt` (format `Nom (Arcanite)`). `banner` vaut `nil` si rien n'est prêt.
 
-- [ ] **Étape 1 : écrire les tests qui échouent.** Base fixe : Thrall (Arcanite prête, `notified=true`), Jaina (Arcanite prête, `notified=false`), Malfurion (Étoffe lunaire, `readyAt = now + 18720`), Uther (Arcanite, sans `readyAt`). Assertions :
+- [x] **Étape 1 : écrire les tests qui échouent.** Base fixe : Thrall (Arcanite prête, `notified=true`), Jaina (Arcanite prête, `notified=false`), Malfurion (Étoffe lunaire, `readyAt = now + 18720`), Uther (Arcanite, sans `readyAt`). Assertions :
   - `#CollectReady == 2`, `#CollectDue == 1` (Jaina) ;
   - `ComputeTimers` ne contient que Malfurion, avec `delay == 18721` ;
   - `FindNext.name == "Malfurion"` ;
@@ -285,10 +285,10 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - sans aucun prêt : `"Aucune recharge prête. Prochaine : Étoffe lunaire (Malfurion) dans 5 h 12 min."` ;
   - base vide : `SUMMARY_NO_DATA`, `banner == nil` ;
   - `BuildAlert({{name="Thrall", recipeID=17187}})` → `"Arcanite prête sur Thrall."`.
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter.**
-- [ ] **Étape 4 : lancer.** Attendu : vert.
-- [ ] **Étape 5 : commit** `feat: calcul du résumé et des alertes`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter.**
+- [x] **Étape 4 : lancer.** Attendu : vert.
+- [x] **Étape 5 : commit** `feat: calcul du résumé et des alertes`.
 
 ---
 

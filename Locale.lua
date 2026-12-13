@@ -26,10 +26,13 @@ L.SUMMARY_READY = "%s prête : %s"
 L.SUMMARY_NEXT = "Aucune recharge prête. Prochaine : %s (%s) dans %s."
 L.SUMMARY_NO_DATA = "Ouvre la fenêtre d'Alchimie ou de Couture de tes personnages pour les enregistrer."
 L.SUMMARY_SYNC = "À synchroniser : %s"
+L.SYNC_ITEM = "%s (%s)" -- personnage (recette)
 
 -- Alertes
 L.ALERT_ONE = "%s prête sur %s."
 L.BANNER_MULTI = "%d recharges prêtes"
+L.BANNER_SEP = " · "
+L.BANNER_GROUP = "%s : %s" -- recette : noms
 
 -- Infobulle du menu des addons
 L.TT_READY = "Prêtes : %d"
