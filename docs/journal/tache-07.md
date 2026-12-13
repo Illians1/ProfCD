@@ -92,7 +92,11 @@ Message du commit : `feat: alertes chat, bannière et son`.
 6. **Une valeur secrète** renvoyée par `InCombatLockdown` ou `UnitAffectingCombat` compte comme « en combat », comme dans le Scanner.
 7. **`/pcd chat off`** coupe aussi les lignes du résumé de connexion. Les confirmations de commandes restent affichées.
 
-## Points ouverts, à vérifier en jeu
+## Vérification en jeu (13/12/2026)
+
+L'utilisateur a déroulé la recette ci-dessous : tout fonctionne correctement. Les points de la liste suivante sont donc vérifiés.
+
+## Points à vérifier en jeu (vérifiés le 13/12/2026)
 
 - **Bannière** : position sous le texte de zone, lisibilité, deux lignes au plus (`SetMaxLines`), largeur calculée depuis `GetStringWidth()` (vérifier qu'un texte long ne déborde pas du fond).
 - **Animation** : apparition, 6 s d'affichage, disparition. `SetStartDelay` sur la disparition sert de temps d'affichage ; vérifier que la bannière reste bien opaque pendant ce délai.
