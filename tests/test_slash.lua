@@ -56,8 +56,8 @@ return function(T)
 		SlashCmdList.PROFESSIONCD("help")
 		T.ok(chatHas(M, L.HELP_HEADER), "en-tête absent")
 		for _, k in ipairs({ "HELP_TOGGLE", "HELP_HELP", "HELP_TEST", "HELP_DEBUG", "HELP_SIMULATE",
-			"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_FORGET", "HELP_RESET" }) do
-			T.ok(chatHas(M, L[k]), "ligne d'aide absente : " .. k)
+			"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_MINIMAP", "HELP_FORGET", "HELP_RESET" }) do
+			T.ok(type(L[k]) == "string" and chatHas(M, L[k]), "ligne d'aide absente : " .. k)
 		end
 		-- chaque ligne porte le préfixe
 		for _, line in ipairs(M.chat) do

@@ -53,6 +53,11 @@ L.TT_READY = "Prêtes : %d"
 L.TT_NEXT = "Prochaine : %s (%s) dans %s"
 L.TT_CLICK = "Clic : afficher la liste"
 
+-- Bouton de minimap (/pcd minimap on|off)
+L.TT_DRAG = "Glisser : déplacer le bouton"
+L.MINIMAP_ON = "Bouton de minimap affiché."
+L.MINIMAP_OFF = "Bouton de minimap caché."
+
 -- Fenêtre et confirmations
 L.FORGET_MENU = "Oublier ce personnage"
 L.FORGET_CONFIRM = "Oublier %s ?"
@@ -72,6 +77,7 @@ L.HELP_SIMULATE = "/pcd debug simuler <secondes> : fausse échéance pour tester
 L.HELP_SOUND = "/pcd son on|off : active ou coupe le son"
 L.HELP_BANNER = "/pcd banniere on|off : active ou coupe la bannière"
 L.HELP_CHAT = "/pcd chat on|off : active ou coupe les messages de chat"
+L.HELP_MINIMAP = "/pcd minimap on|off : affiche ou cache le bouton de minimap"
 L.HELP_FORGET = "/pcd oublier <Nom> : supprime un personnage"
 L.HELP_RESET = "/pcd reset : efface toutes les données, après confirmation"
 

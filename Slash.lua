@@ -25,7 +25,7 @@ end
 
 local HELP_LINES = {
 	"HELP_TOGGLE", "HELP_HELP", "HELP_TEST", "HELP_DEBUG", "HELP_SIMULATE",
-	"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_FORGET", "HELP_RESET",
+	"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_MINIMAP", "HELP_FORGET", "HELP_RESET",
 }
 
 function Slash.ShowHelp()
@@ -259,6 +259,21 @@ local function toggle(settingKey, onKey, offKey, helpKey)
 	end
 end
 
+-- /pcd minimap on|off : réglage imbriqué (settings.minimap.hide), de sens
+-- inverse, appliqué aussitôt au bouton.
+function Slash.Minimap(rest)
+	local v = tostring(rest or ""):lower()
+	local settings = ns.db and ns.db.settings
+	local m = type(settings) == "table" and settings.minimap
+	if (v ~= "on" and v ~= "off") or type(m) ~= "table" then
+		Util.Print(L.HELP_MINIMAP)
+		return
+	end
+	m.hide = (v == "off")
+	if ns.MinimapButton then ns.MinimapButton.SetShown(v == "on") end
+	Util.Print(v == "on" and L.MINIMAP_ON or L.MINIMAP_OFF)
+end
+
 ---------------------------------------------------------------------------
 -- Sous-commandes et enregistrement
 ---------------------------------------------------------------------------
@@ -287,6 +302,7 @@ handlers.son = toggle("sound", "SOUND_ON", "SOUND_OFF", "HELP_SOUND")
 handlers.banniere = toggle("banner", "BANNER_ON", "BANNER_OFF", "HELP_BANNER")
 handlers["bannière"] = handlers.banniere
 handlers.chat = toggle("chat", "CHAT_ON", "CHAT_OFF", "HELP_CHAT")
+handlers.minimap = Slash.Minimap
 handlers.oublier = Slash.Forget
 handlers.reset = function() StaticPopup_Show("PROFESSIONCD_RESET") end
 

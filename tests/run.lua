@@ -15,6 +15,7 @@ local FILES = {
 	"tests/test_notify_logic.lua",
 	"tests/test_notify_runtime.lua",
 	"tests/test_ui.lua",
+	"tests/test_minimap.lua",
 }
 
 local T = {}

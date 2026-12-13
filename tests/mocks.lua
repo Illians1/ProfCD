@@ -364,6 +364,13 @@ function M.reset()
 		return f
 	end
 	_G.UIParent = newFrame("Frame", nil, nil)
+	-- minimap : 140 px de large, centre en (500, 500) ; curseur piloté par M.cursor
+	local minimap = newFrame("Frame", "Minimap", nil)
+	minimap.width, minimap.height = 140, 140
+	minimap.centerX, minimap.centerY = 500, 500
+	_G.Minimap = minimap
+	M.cursor = { x = 0, y = 0 }
+	_G.GetCursorPosition = function() return M.cursor.x, M.cursor.y end
 	_G.UISpecialFrames = {}
 	_G.SlashCmdList = {}
 	_G.StaticPopupDialogs = {}

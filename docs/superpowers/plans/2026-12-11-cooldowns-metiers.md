@@ -365,7 +365,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - Slash : `minimap on|off` → `settings.minimap.hide`, puis `SetShown`.
   - Mocks : `Minimap` (frame factice, `GetWidth() → 140`, `GetCenter() → 500, 500`), `GetCursorPosition()` piloté par `M.cursor = {x, y}`, `UIParent:GetEffectiveScale() → 1`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent :**
+- [x] **Étape 1 : écrire les tests qui échouent :**
 
 ```lua
 local B = ns.MinimapButton
@@ -382,10 +382,10 @@ T.eq(B.AngleFromCursor(500, 400, 500, 500), 270)                     -- jamais n
 -- globaux : M.globalsWritten ⊆ liste autorisée (aucun nouveau global)
 ```
 
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter `MinimapButton.lua`, les textes, la commande et les mocks.** Ajouter le fichier au TOC.
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [ ] **Étape 5 : commit** `feat: bouton de minimap`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter `MinimapButton.lua`, les textes, la commande et les mocks.** Ajouter le fichier au TOC.
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
+- [x] **Étape 5 : commit** `feat: bouton de minimap`.
 
 ---
 

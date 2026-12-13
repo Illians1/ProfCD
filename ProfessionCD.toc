@@ -18,4 +18,5 @@ Notify.lua
 Banner.lua
 MainFrame.lua
 Compartment.lua
+MinimapButton.lua
 Slash.lua
