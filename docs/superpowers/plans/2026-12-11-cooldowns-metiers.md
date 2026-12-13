@@ -393,10 +393,10 @@ T.eq(B.AngleFromCursor(500, 400, 500, 500), 270)                     -- jamais n
 
 **Fichiers :** créer `README.md` ; relire tous les fichiers.
 
-- [ ] **Étape 1 : écrire `README.md`** en français : installation (copier le dossier `ProfessionCD` dans `World of Warcraft\_forever_\Interface\AddOns`), le tableau des commandes du §11, le lancement des tests (`luajit tests/run.lua`, `luajit tests/syntax.lua`).
-- [ ] **Étape 2 : relire contre la spec.** Relire contre les §13 (règles de code) et §14.3 (critères d'acceptation), et passer `grep` sur `SendChatMessage`, `OnUpdate`, `goto`, `require`, `GetTime()` (usages limités à `C_Spell` et au son) et sur tout texte français écrit en dehors de `Locale.lua`.
-- [ ] **Étape 3 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`. Coller la sortie dans le compte rendu.
-- [ ] **Étape 4 : commit** `docs: README et finition`.
+- [x] **Étape 1 : écrire `README.md`** en français : installation (copier le dossier `ProfessionCD` dans `World of Warcraft\_forever_\Interface\AddOns`), le tableau des commandes du §11, le lancement des tests (`luajit tests/run.lua`, `luajit tests/syntax.lua`).
+- [x] **Étape 2 : relire contre la spec.** Relire contre les §13 (règles de code) et §14.3 (critères d'acceptation), et passer `grep` sur `SendChatMessage`, `OnUpdate`, `goto`, `require`, `GetTime()` (usages limités à `C_Spell` et au son) et sur tout texte français écrit en dehors de `Locale.lua`.
+- [x] **Étape 3 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`. Coller la sortie dans le compte rendu.
+- [x] **Étape 4 : commit** `docs: README et finition`.
 - [ ] **Étape 5 : remise à l'utilisateur.** Lui demander de dérouler la recette en jeu du §14.2 (étapes 1 à 10) et de rapporter toute erreur Lua (`/console scriptErrors 1`). Signaler en particulier les textures du bouton de minimap à vérifier (icône, bordure, surbrillance).
 
 ---
