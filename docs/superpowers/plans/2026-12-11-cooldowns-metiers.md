@@ -170,6 +170,7 @@ M.advance(1); T.eq(n, 1)
   - `C_Spell.GetSpellCooldown` actif fenêtre fermée → R1 résolu, les règles du §8.2 restent inchangées ;
   - icône du menu des addons absente → passer à `## IconAtlas` (R6) ;
   - consigner les constats dans `docs/superpowers/plans/2026-12-11-cooldowns-metiers.md` (section « Constats en jeu »), puis commit.
+  - **Reporté par l'utilisateur le 13/12/2026** : la tâche 4 (fonctions pures) a été faite sans attendre. Ce point d'arrêt est **obligatoire avant la tâche 5**.
 
 ---
 
@@ -184,7 +185,7 @@ M.advance(1); T.eq(n, 1)
 - `ns.Scanner.ApplyCast(char, id, now)` (source C) : crée l'entrée si besoin, `known = true`, `readyAt = now + RECIPES[id].duration`, `source = "cast"`, `notified = false`.
 - Règle commune, dans un utilitaire local `setReadyAt(entry, r, now)` : si `r > now` et que `|r - ancien readyAt| > TIMING.jitter` (ou ancien nil) → `notified = false`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent :**
+- [x] **Étape 1 : écrire les tests qui échouent :**
 
 ```lua
 local S, now = ns.Scanner, 1000000
@@ -211,10 +212,10 @@ T.eq(e.readyAt, now+169198); T.eq(e.source, "spell")                            
 c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now+342000); T.eq(c.recipes[18560].notified, false)
 ```
 
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter les fonctions pures dans `Scanner.lua`.**
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua`. Attendu : vert.
-- [ ] **Étape 5 : commit** `feat: fusion des sources de recharge`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter les fonctions pures dans `Scanner.lua`.**
+- [x] **Étape 4 : lancer** `luajit tests/run.lua`. Attendu : vert.
+- [x] **Étape 5 : commit** `feat: fusion des sources de recharge`.
 
 ---
 

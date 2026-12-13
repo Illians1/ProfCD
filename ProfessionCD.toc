@@ -13,4 +13,5 @@ Locale.lua
 Data.lua
 Util.lua
 Core.lua
+Scanner.lua
 Slash.lua
