@@ -9,6 +9,7 @@ local M = dofile("tests/mocks.lua")
 local FILES = {
 	"tests/test_util.lua",
 	"tests/test_core.lua",
+	"tests/test_slash.lua",
 }
 
 local T = {}

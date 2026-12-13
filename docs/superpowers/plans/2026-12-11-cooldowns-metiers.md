@@ -159,11 +159,11 @@ M.advance(1); T.eq(n, 1)
   - `C_TradeSkillUI.GetBaseProfessionInfo()` (`professionID`, `professionName`) et `IsTradeSkillLinked/Guild`, `IsNPCCrafting` ;
   - pour chaque recette : `C_SpellBook.IsSpellKnown`, `C_Secrets.ShouldSpellCooldownBeSecret`, chaque champ de `C_Spell.GetSpellCooldown` avec son `issecretvalue` (une valeur secrète s'affiche `<secret>`, jamais convertie), `GetRecipeCooldown` (les 4 retours ou le message d'erreur, mention « fiable seulement fenêtre ouverte »), `GetRecipeInfo(id).learned`, et les valeurs stockées `readyAt`, `source`, `updatedAt`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent :** `Parse("  DEBUG  simuler 30")` → `"debug", "simuler 30"` ; `Parse("")` → `""` ; `handlers.debug("")` avec `M.spellCD[17187] = {startTime=M.SECRET, duration=M.SECRET, isEnabled=true, isActive=true}` ne lève pas d'erreur et `M.chat` contient `<secret>` ; `M.recipeCD[17187] = "error"` ne lève pas d'erreur.
-- [ ] **Étape 2 : lancer les tests.** Attendu : échecs.
-- [ ] **Étape 3 : écrire `Slash.lua`, l'ajouter au TOC.**
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [ ] **Étape 5 : commit** `feat: commandes /cdm aide et /cdm debug`.
+- [x] **Étape 1 : écrire les tests qui échouent :** `Parse("  DEBUG  simuler 30")` → `"debug", "simuler 30"` ; `Parse("")` → `""` ; `handlers.debug("")` avec `M.spellCD[17187] = {startTime=M.SECRET, duration=M.SECRET, isEnabled=true, isActive=true}` ne lève pas d'erreur et `M.chat` contient `<secret>` ; `M.recipeCD[17187] = "error"` ne lève pas d'erreur.
+- [x] **Étape 2 : lancer les tests.** Attendu : échecs.
+- [x] **Étape 3 : écrire `Slash.lua`, l'ajouter au TOC.**
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
+- [x] **Étape 5 : commit** `feat: commandes /cdm aide et /cdm debug`.
 - [ ] **Étape 6 : POINT D'ARRÊT.** Demander à l'utilisateur, en jeu : vérifier que l'addon n'est pas « périmé », puis lancer `/cdm debug` sur l'alchimiste fenêtre fermée, puis fenêtre d'Alchimie ouverte, idem sur le couturier (et après une autre transmutation si possible, pour R2). Il colle les sorties. Ensuite :
   - skillLine ≠ 171 ou 197 → corriger `ns.Data.RECIPES` ;
   - `GetRecipeCooldown` absente ou erreur fenêtre ouverte → **s'arrêter et demander** ;
