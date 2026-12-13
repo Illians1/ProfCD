@@ -94,7 +94,11 @@ Message du commit : `feat: fenêtre de liste et entrée du menu des addons`.
 6. **Infobulle du menu des addons** : la prochaine échéance utilise le libellé court (`Étoffe lunaire`), comme l'exemple du §10.1. Le nom du jeu sert aux titres des blocs de la fenêtre.
 7. **Fermeture** : bouton `UIPanelCloseButton` dont le clic appelle `MainFrame.Hide()`, et Échap via `UISpecialFrames`.
 
-## Points à vérifier en jeu
+## Vérification en jeu (13/12/2026)
+
+L'utilisateur a essayé la fenêtre, le menu des addons et les commandes en jeu : concluant. Les points de la liste suivante sont donc vérifiés.
+
+## Points à vérifier en jeu (vérifiés le 13/12/2026)
 
 - **Menu des addons** : survol (infobulle à gauche du bouton), clic gauche et clic droit ouvrent ou ferment la fenêtre.
 - **Fenêtre** : `/pcd`, Échap, bouton de fermeture ; lisibilité (fond à 80 %, couleurs de classe, `Prêt` en vert, `À synchroniser` en gris) ; le temps restant défile à l'œil (ticker d'1 s).
