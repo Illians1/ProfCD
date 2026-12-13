@@ -57,13 +57,14 @@ end
 
 local RANK = { ready = 1, wait = 2, sync = 3 }
 
--- Trie en place des lignes { name, readyAt } : prêtes, puis échéance croissante,
--- « À synchroniser » en dernier, puis nom.
+-- Trie en place des lignes { name, readyAt } : prêtes (par nom, puisqu'elles
+-- affichent toutes « Prêt »), puis échéance croissante, « À synchroniser » en
+-- dernier, puis nom.
 function Util.SortRows(rows, now)
 	table.sort(rows, function(a, b)
 		local ra, rb = RANK[Util.Status(a, now)], RANK[Util.Status(b, now)]
 		if ra ~= rb then return ra < rb end
-		if ra ~= RANK.sync and a.readyAt ~= b.readyAt then return a.readyAt < b.readyAt end
+		if ra == RANK.wait and a.readyAt ~= b.readyAt then return a.readyAt < b.readyAt end
 		return (a.name or "") < (b.name or "")
 	end)
 	return rows

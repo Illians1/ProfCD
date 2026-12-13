@@ -57,6 +57,10 @@ L.TT_CLICK = "Clic : afficher la liste"
 L.FORGET_MENU = "Oublier ce personnage"
 L.FORGET_CONFIRM = "Oublier %s ?"
 L.RESET_CONFIRM = "Effacer toutes les données de ProfessionCD ?"
+L.TT_RIGHT_CLICK = "Clic droit : %s"
+L.FORGET_DONE = "Personnage oublié : %s."
+L.FORGET_NOT_FOUND = "Aucun personnage trouvé pour « %s » (ou plusieurs portent ce prénom : donne le nom complet)."
+L.RESET_DONE = "Toutes les données ont été effacées."
 
 -- Aide (/pcd help), une ligne par commande
 L.HELP_HEADER = "Commandes :"

@@ -43,6 +43,10 @@ return function(T)
 		local names = {}
 		for i, r in ipairs(rows) do names[i] = r.name end
 		T.eq(table.concat(names, ","), "Ana,Cid,Abe,Zed,Bob")
+		-- prêtes : par nom, quelle que soit l'échéance passée
+		rows = { { name = "Thrall", readyAt = 0 }, { name = "Jaina", readyAt = 50 } }
+		U.SortRows(rows, 100)
+		T.eq(rows[1].name, "Jaina")
 	end)
 
 	T.test("Truncate coupe sur une frontière UTF-8 (vigilance 2)", function()

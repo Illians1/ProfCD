@@ -97,14 +97,16 @@ end
 
 -- Supprime un personnage désigné par sa clé exacte, ou, sans tenir compte de
 -- la casse, par sa clé, son nom complet ou son prénom (premier mot du nom).
--- Renvoie la clé supprimée, ou nil si aucun personnage (ou plus d'un) ne correspond.
+-- Renvoie la clé et l'entrée supprimées, ou nil si aucun personnage (ou plus
+-- d'un) ne correspond.
 function Core.ForgetChar(db, query)
 	if type(query) ~= "string" then return nil end
 	query = trim(query)
 	if query == "" then return nil end
-	if db.chars[query] then
+	local exact = db.chars[query]
+	if exact then
 		db.chars[query] = nil
-		return query
+		return query, exact
 	end
 	local q = lower(query)
 	local found, matches
@@ -133,8 +135,9 @@ function Core.ForgetChar(db, query)
 		end
 	end
 	if matches ~= 1 then return nil end
+	local removed = db.chars[found]
 	db.chars[found] = nil
-	return found
+	return found, removed
 end
 
 ---------------------------------------------------------------------------
@@ -221,6 +224,19 @@ function Core.DataChanged()
 	for i = 1, #changeListeners do changeListeners[i]() end
 end
 
+-- Oublie un personnage de ns.db (voir ForgetChar). S'il s'agit du personnage
+-- connecté, son entrée est recréée (vide) pour que le Scanner continue de
+-- l'enregistrer. Renvoie la clé et l'entrée supprimées, ou nil.
+function Core.Forget(query)
+	local db = ns.db
+	if type(db) ~= "table" or type(db.chars) ~= "table" then return nil end
+	local key, char = Core.ForgetChar(db, query)
+	if not key then return nil end
+	if key == ns.charKey then Core.EnsureCurrentChar() end
+	Core.DataChanged()
+	return key, char
+end
+
 ---------------------------------------------------------------------------
 -- Initialisation (inscrite en premier : passe avant les autres modules)
 ---------------------------------------------------------------------------
@@ -231,11 +247,11 @@ Core.On("ADDON_LOADED", function(name)
 	ProfessionCDDB = ns.db
 end)
 
-Core.On("PLAYER_LOGIN", function()
-	if not ns.db then
-		ns.db = Core.InitDB(ProfessionCDDB)
-		ProfessionCDDB = ns.db
-	end
+-- Enregistre (ou recrée) le personnage connecté dans la base et pose ns.charKey.
+-- Sert à la connexion, puis après /pcd reset ou l'oubli du personnage connecté.
+function Core.EnsureCurrentChar()
+	local db = ns.db
+	if type(db) ~= "table" or type(db.chars) ~= "table" then return nil end
 	local name = UnitName and UnitName("player")
 	local realm = GetNormalizedRealmName and GetNormalizedRealmName()
 	local guid = UnitGUID and UnitGUID("player")
@@ -248,5 +264,13 @@ Core.On("PLAYER_LOGIN", function()
 		_, classFile = UnitClass("player")
 	end
 	ns.charKey = key
-	Core.EnsureChar(ns.db, key, { name = Util.PlayerName() or name, realm = realm, class = classFile }, GetServerTime())
+	return Core.EnsureChar(db, key, { name = Util.PlayerName() or name, realm = realm, class = classFile }, GetServerTime())
+end
+
+Core.On("PLAYER_LOGIN", function()
+	if not ns.db then
+		ns.db = Core.InitDB(ProfessionCDDB)
+		ProfessionCDDB = ns.db
+	end
+	Core.EnsureCurrentChar()
 end)

@@ -337,17 +337,17 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - Les trois globaux `ProfessionCD_OnCompartmentClick/Enter/Leave`, conformes au §10.1 (`GameTooltip:SetOwner(button, "ANCHOR_LEFT")`, puis `FillTooltip(GameTooltip)` et `Show`).
   - Slash : `""` → `MainFrame.Toggle()` ; `oublier <Nom>` → `ForgetChar` (message de succès avec `char.name`, jamais la clé qui est un GUID, ou message d'introuvable) ; `reset` → `StaticPopup_Show("PROFESSIONCD_RESET")`, qui remplace `ns.db.chars` par `{}` puis appelle `EnsureChar` et `DataChanged`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent :**
+- [x] **Étape 1 : écrire les tests qui échouent :**
   1. `BuildRows` sur la base de la tâche 6 avec `currentKey = "Jaina-Ysondre"` → ordre `Jaina, Thrall, Uther` pour l'Arcanite, `rows[1].isMe == true`, `rows[3].status == "sync"`.
   2. Point de vigilance 4 : `ForgetChar(db, "thrall")` → `"Thrall-Ysondre"` ; `ForgetChar(db, "Inconnu")` → `nil`.
   3. `ProfessionCD_OnCompartmentEnter("ProfessionCD", btn)` → `M.tooltip` contient `"Prêtes : 2"` et `"Clic : afficher la liste"` ; `OnCompartmentClick` deux fois → visible puis caché.
   4. `UISpecialFrames` contient `"ProfessionCDFrame"` après le premier `Show`.
   5. `/pcd reset` → `M.popups[1] == "PROFESSIONCD_RESET"`, et la base est intacte tant que la confirmation n'est pas appelée.
   6. Globaux : `T.load()` du TOC complet → `M.globalsWritten` ⊆ liste autorisée (test de la tâche 2, maintenant complet).
-- [ ] **Étape 2 : lancer.** Attendu : échecs.
-- [ ] **Étape 3 : implémenter.** Ajouter les fichiers au TOC.
-- [ ] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [ ] **Étape 5 : commit** `feat: fenêtre de liste et entrée du menu des addons`.
+- [x] **Étape 2 : lancer.** Attendu : échecs.
+- [x] **Étape 3 : implémenter.** Ajouter les fichiers au TOC.
+- [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
+- [x] **Étape 5 : commit** `feat: fenêtre de liste et entrée du menu des addons`.
 
 ---
 

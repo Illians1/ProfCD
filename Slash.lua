@@ -200,6 +200,51 @@ function Slash.Simulate(seconds)
 	ns.Core.DataChanged()
 end
 
+---------------------------------------------------------------------------
+-- Données : oublier un personnage, tout effacer
+---------------------------------------------------------------------------
+
+-- /pcd oublier <Nom> : clé, nom complet ou prénom non ambigu.
+function Slash.Forget(rest)
+	local query = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if query == "" then
+		Util.Print(L.HELP_FORGET)
+		return
+	end
+	local key, char = ns.Core.Forget(query)
+	if not key then
+		Util.Print(format(L.FORGET_NOT_FOUND, query))
+		return
+	end
+	-- jamais la clé, qui est un GUID
+	local name = type(char) == "table" and char.name
+	if type(name) ~= "string" or name == "" then name = query end
+	Util.Print(format(L.FORGET_DONE, name))
+end
+
+-- Après confirmation de /pcd reset : base vide, puis le personnage connecté
+-- et ses métiers sont enregistrés de nouveau.
+function Slash.Reset()
+	local db = ns.db
+	if type(db) ~= "table" then return end
+	db.chars = {}
+	ns.Core.EnsureCurrentChar()
+	if ns.Scanner and ns.Scanner.ScanProfessions then ns.Scanner.ScanProfessions() end
+	ns.Core.DataChanged()
+	Util.Print(L.RESET_DONE)
+end
+
+StaticPopupDialogs.PROFESSIONCD_RESET = {
+	text = L.RESET_CONFIRM,
+	button1 = YES,
+	button2 = NO,
+	OnAccept = function() Slash.Reset() end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
 -- Sous-commande on|off d'un réglage booléen. Autre argument : ligne d'aide.
 local function toggle(settingKey, onKey, offKey, helpKey)
 	return function(rest)
@@ -218,7 +263,9 @@ end
 -- Sous-commandes et enregistrement
 ---------------------------------------------------------------------------
 
-handlers[""] = Slash.ShowHelp      -- remplacé par l'ouverture de la fenêtre (tâche 8)
+handlers[""] = function()
+	if ns.MainFrame then ns.MainFrame.Toggle() end
+end
 handlers.help = Slash.ShowHelp
 handlers.debug = function(rest)
 	if rest == "" then return Slash.Debug() end
@@ -240,6 +287,8 @@ handlers.son = toggle("sound", "SOUND_ON", "SOUND_OFF", "HELP_SOUND")
 handlers.banniere = toggle("banner", "BANNER_ON", "BANNER_OFF", "HELP_BANNER")
 handlers["bannière"] = handlers.banniere
 handlers.chat = toggle("chat", "CHAT_ON", "CHAT_OFF", "HELP_CHAT")
+handlers.oublier = Slash.Forget
+handlers.reset = function() StaticPopup_Show("PROFESSIONCD_RESET") end
 
 SLASH_PROFESSIONCD1 = "/pcd"
 SlashCmdList.PROFESSIONCD = function(msg)

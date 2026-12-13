@@ -16,4 +16,6 @@ Core.lua
 Scanner.lua
 Notify.lua
 Banner.lua
+MainFrame.lua
+Compartment.lua
 Slash.lua

@@ -65,13 +65,13 @@ return function(T)
 		end
 	end)
 
-	T.test("Commande inconnue et /pcd seul : aide", function()
+	T.test("Commande inconnue : aide ; /pcd seul : pas d'aide (fenêtre)", function()
 		local ns, M = T.load()
 		SlashCmdList.PROFESSIONCD("nimportequoi")
 		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (commande inconnue)")
 		M.chat = {}
 		SlashCmdList.PROFESSIONCD("")
-		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (/pcd seul)")
+		T.ok(not chatHas(M, ns.L.HELP_HEADER), "/pcd seul doit ouvrir la fenêtre, pas l'aide")
 		T.eq(type(ns.Slash.handlers[""]), "function")
 		M.chat = {}
 		SlashCmdList.PROFESSIONCD("  HELP ")
