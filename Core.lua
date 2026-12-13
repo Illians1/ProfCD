@@ -95,9 +95,9 @@ local function trim(s)
 	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- Supprime un personnage désigné par sa clé exacte, ou par sa clé ou son nom
--- sans tenir compte de la casse. Renvoie la clé supprimée, ou nil si aucun
--- personnage (ou plus d'un) ne correspond.
+-- Supprime un personnage désigné par sa clé exacte, ou, sans tenir compte de
+-- la casse, par sa clé, son nom complet ou son prénom (premier mot du nom).
+-- Renvoie la clé supprimée, ou nil si aucun personnage (ou plus d'un) ne correspond.
 function Core.ForgetChar(db, query)
 	if type(query) ~= "string" then return nil end
 	query = trim(query)
@@ -118,6 +118,16 @@ function Core.ForgetChar(db, query)
 		matches = 0
 		for key, char in pairs(db.chars) do
 			if type(char.name) == "string" and lower(char.name) == q then
+				found, matches = key, matches + 1
+			end
+		end
+	end
+	if not found then
+		-- Prénom seul (Forever : « Prénom Nom »)
+		matches = 0
+		for key, char in pairs(db.chars) do
+			local first = type(char.name) == "string" and char.name:match("^(%S+)")
+			if first and lower(first) == q then
 				found, matches = key, matches + 1
 			end
 		end
@@ -228,12 +238,15 @@ Core.On("PLAYER_LOGIN", function()
 	end
 	local name = UnitName and UnitName("player")
 	local realm = GetNormalizedRealmName and GetNormalizedRealmName()
-	if not name or not realm or realm == "" then return end
+	local guid = UnitGUID and UnitGUID("player")
+	local key = Util.PlayerKey(guid, name, realm)
+	if not key then return end
+	if Util.IsSecret(realm) or realm == "" then realm = nil end
 	local classFile
 	if UnitClass then
 		local _
 		_, classFile = UnitClass("player")
 	end
-	ns.charKey = Util.CharKey(name, realm)
-	Core.EnsureChar(ns.db, ns.charKey, { name = name, realm = realm, class = classFile }, GetServerTime())
+	ns.charKey = key
+	Core.EnsureChar(ns.db, key, { name = Util.PlayerName() or name, realm = realm, class = classFile }, GetServerTime())
 end)

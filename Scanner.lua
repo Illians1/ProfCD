@@ -112,12 +112,28 @@ function Scanner.ApplySpell(entry, info, now, gameNow)
 	if IsSecret(info) then return "deferred" end
 	if type(info) ~= "table" then return "unchanged" end
 	local startTime, duration, isActive = info.startTime, info.duration, info.isActive
-	if IsSecret(startTime) or IsSecret(duration) or IsSecret(isActive) then return "deferred" end
-	if isActive ~= true or type(startTime) ~= "number" or type(duration) ~= "number"
-		or duration <= Data.TIMING.minSpellDuration then
+	local remaining = info.timeUntilEndOfStartRecovery
+	if IsSecret(startTime) or IsSecret(duration) or IsSecret(isActive) or IsSecret(remaining) then
+		return "deferred"
+	end
+	if isActive ~= true or type(duration) ~= "number" or duration <= Data.TIMING.minSpellDuration then
 		return "unchanged"
 	end
-	local r = now + floor(startTime + duration - gameNow + 0.5)
+	-- Temps restant : le champ du jeu s'il existe, sinon startTime corrigé
+	-- (il peut dépasser GetTime(), voir Data.GETTIME_WRAP).
+	local left
+	if type(remaining) == "number" then
+		left = remaining
+	elseif type(startTime) == "number" then
+		-- Un début plus éloigné dans le futur qu'une recharge entière est
+		-- impossible : c'est le retour à zéro.
+		local s = startTime
+		if s - gameNow > duration then s = s - Data.GETTIME_WRAP end
+		left = s + duration - gameNow
+	else
+		return "unchanged"
+	end
+	local r = now + floor(left + 0.5)
 	if r <= now then return "unchanged" end
 	local old = entry.readyAt
 	if not (type(old) ~= "number" or entry.source == "cast" or r > old + Data.TIMING.jitter) then

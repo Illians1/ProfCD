@@ -55,7 +55,7 @@ L.HELP_FORGET = "/pcd oublier <Nom> : supprime un personnage"
 L.HELP_RESET = "/pcd reset : efface toutes les données, après confirmation"
 
 -- /pcd debug
-L.DEBUG_HEADER = "Débogage : %s"
+L.DEBUG_HEADER = "Débogage : %s (clé %s)"
 L.DEBUG_TIME = "Horloges : GetServerTime %s, GetTime %s"
 L.DEBUG_PROFESSIONS = "Métiers (GetProfessions) :"
 L.DEBUG_PROFESSION_LINE = "  %s : skillLine %s, rang %s"

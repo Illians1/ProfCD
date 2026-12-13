@@ -43,5 +43,11 @@ Data.TIMING = {
 	jitter = 2,             -- écart toléré entre deux lectures d'une même échéance
 }
 
+-- C_Spell.GetSpellCooldown : startTime est en millisecondes sur 32 bits côté
+-- client. Pour une recharge lancée avant le démarrage de l'ordinateur, il
+-- « tourne » et dépasse GetTime() : il faut alors retrancher 2^32 ms.
+-- Constaté en jeu le 13/12/2026.
+Data.GETTIME_WRAP = 4294967.296
+
 -- Longueur maximale (en octets) du texte de la bannière.
 Data.BANNER_MAX_BYTES = 110

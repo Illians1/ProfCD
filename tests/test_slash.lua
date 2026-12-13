@@ -107,9 +107,9 @@ return function(T)
 		M.recipeCD[17187] = 3600
 		M.recipeInfo[17187] = { learned = true }
 		M.spellCD[18560] = { startTime = 990, duration = 342000, isEnabled = true, isActive = true, modRate = 1 }
-		ns.db.chars["Thrall-Ysondre"].recipes[17187] = { readyAt = 1765483600, source = "recipe", updatedAt = 1765480000 }
+		ns.db.chars[ns.charKey].recipes[17187] = { readyAt = 1765483600, source = "recipe", updatedAt = 1765480000 }
 		ns.Slash.handlers.debug("")
-		T.ok(chatHas(M, "Thrall-Ysondre"), "en-tête sans personnage")
+		T.ok(chatHas(M, "Débogage : Thrall (clé Player-1-00000001)"), "en-tête sans personnage ni clé")
 		T.ok(chatHas(M, "Alchimie : skillLine 171, rang 300"), "Alchimie absente")
 		T.ok(chatHas(M, "Couture : skillLine 197, rang 275"), "Couture absente")
 		T.ok(chatHas(M, "professionID 171, professionName Alchimie"), "GetBaseProfessionInfo absent")

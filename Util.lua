@@ -26,6 +26,27 @@ function Util.CharKey(name, realm)
 	return tostring(name) .. "-" .. tostring(realm or "")
 end
 
+local function nonEmptyString(v)
+	return not Util.IsSecret(v) and type(v) == "string" and v ~= ""
+end
+
+-- Clé du personnage connecté : son GUID (Forever n'a pas de royaume et deux
+-- personnages peuvent porter le même prénom), sinon « Nom-Royaume », sinon le nom.
+function Util.PlayerKey(guid, name, realm)
+	if nonEmptyString(guid) then return guid end
+	if not nonEmptyString(name) then return nil end
+	if nonEmptyString(realm) then return Util.CharKey(name, realm) end
+	return name
+end
+
+-- Nom affiché du personnage connecté. Sur Forever, GetUnitName(…, true)
+-- renvoie « Prénom Nom » ; UnitName ne renvoie que le prénom.
+function Util.PlayerName()
+	local full = GetUnitName and GetUnitName("player", true)
+	if nonEmptyString(full) then return full end
+	return UnitName and UnitName("player")
+end
+
 -- État d'une entrée de recette : "sync" (jamais lue), "ready", ou "wait" + secondes restantes.
 function Util.Status(entry, now)
 	local readyAt = entry and entry.readyAt

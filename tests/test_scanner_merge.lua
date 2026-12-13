@@ -124,6 +124,35 @@ return function(T)
 		S.ApplySpell(e, { isActive = true, startTime = 10.2, duration = 3600.4 }, now, 10); T.eq(e.readyAt, now + 3601)
 	end)
 
+	T.test("ApplySpell : valeurs relevées en jeu (startTime retourné sur 2^32 ms)", function()
+		local ns, M = T.load()
+		local S, now = ns.Scanner, 1797159010
+		-- Arcanite, fenêtre fermée : timeUntilEndOfStartRecovery = 4292.121
+		local arc = { startTime = 4138258.796, duration = 169200, isActive = true, isEnabled = true,
+			timeUntilEndOfStartRecovery = 4292.121 }
+		local e = {}
+		T.eq(S.ApplySpell(e, arc, now, 8199.379), "updated"); T.eq(e.readyAt, now + 4292)
+		-- même cas sans le champ : correction du retour à zéro
+		arc.timeUntilEndOfStartRecovery = nil
+		e = {}
+		T.eq(S.ApplySpell(e, arc, now, 8199.379), "updated"); T.eq(e.readyAt, now + 4292)
+		-- Étoffe lunaire
+		local moon = { startTime = 4075832.137, duration = 342000, isActive = true, timeUntilEndOfStartRecovery = 114665.462 }
+		e = {}
+		S.ApplySpell(e, moon, now, 8199.379); T.eq(e.readyAt, now + 114665)
+		moon.timeUntilEndOfStartRecovery = nil
+		e = {}
+		S.ApplySpell(e, moon, now, 8199.379); T.eq(e.readyAt, now + 114665)
+		-- le champ prime sur startTime
+		e = {}
+		S.ApplySpell(e, { startTime = 0, duration = 1000, isActive = true, timeUntilEndOfStartRecovery = 300 }, now, 50)
+		T.eq(e.readyAt, now + 300)
+		-- champ secret : lecture différée, entrée intacte
+		e = { readyAt = now + 10 }
+		T.eq(S.ApplySpell(e, { startTime = 0, duration = 1000, isActive = true, timeUntilEndOfStartRecovery = M.SECRET }, now, 50), "deferred")
+		T.eq(e.readyAt, now + 10)
+	end)
+
 	T.test("ApplyCast : id inconnu, entrée existante", function()
 		local ns = T.load()
 		local S, now = ns.Scanner, 1000000

@@ -335,7 +335,11 @@ function M.reset()
 	_G.UnitGUID = function(unit)
 		if unit == "player" then return M.player.guid end
 	end
+	_G.GetUnitName = function(unit, showServer)
+		if unit == "player" then return M.player.fullName or M.player.name end
+	end
 	_G.GetNormalizedRealmName = function() return M.player.realm end
+	_G.GetRealmName = function() return M.player.realm end
 	_G.GetLocale = function() return "frFR" end
 
 	-- sortie

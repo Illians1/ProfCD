@@ -77,14 +77,34 @@ return function(T)
 		local ns, M = T.load()
 		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
 		ns.Core.Fire("PLAYER_LOGIN")
-		T.eq(ns.charKey, "Thrall-Ysondre")
-		local c = ns.db.chars["Thrall-Ysondre"]
+		T.eq(ns.charKey, "Player-1-00000001")
+		local c = ns.db.chars["Player-1-00000001"]
 		T.eq(c.class, "SHAMAN"); T.eq(c.name, "Thrall"); T.eq(c.realm, "Ysondre")
 		T.eq(c.lastSeen, GetServerTime()); T.eq(type(c.recipes), "table")
 		c.recipes[17187] = { readyAt = 42 }
 		M.advance(10)
 		ns.Core.Fire("PLAYER_LOGIN")
-		T.eq(c.lastSeen, GetServerTime()); T.eq(ns.db.chars["Thrall-Ysondre"].recipes[17187].readyAt, 42)
+		T.eq(c.lastSeen, GetServerTime()); T.eq(ns.db.chars["Player-1-00000001"].recipes[17187].readyAt, 42)
+	end)
+
+	T.test("PLAYER_LOGIN façon Forever : pas de royaume, nom complet, clé GUID", function()
+		local ns, M = T.load()
+		M.player.name, M.player.fullName = "Lyans", "Lyans Minimage"
+		M.player.realm, M.player.guid = "", "Player-6941-0079497D"
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
+		ns.Core.Fire("PLAYER_LOGIN")
+		T.eq(ns.charKey, "Player-6941-0079497D")
+		local c = ns.db.chars["Player-6941-0079497D"]
+		T.ok(c, "personnage non enregistré")
+		T.eq(c.name, "Lyans Minimage"); T.eq(c.realm, nil); T.eq(c.class, "SHAMAN")
+	end)
+
+	T.test("PLAYER_LOGIN sans GUID ni royaume : clé = nom", function()
+		local ns, M = T.load()
+		M.player.name, M.player.realm, M.player.guid = "Lyans", "", nil
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
+		ns.Core.Fire("PLAYER_LOGIN")
+		T.eq(ns.charKey, "Lyans"); T.ok(ns.db.chars.Lyans)
 	end)
 
 	T.test("EnsureChar", function()
@@ -118,6 +138,26 @@ return function(T)
 		T.eq(F(db, "Inconnu"), nil); T.eq(F(db, ""), nil); T.eq(F(db, nil), nil)
 		T.eq(F(db, "jaina"), nil, "nom ambigu"); T.ok(db.chars["Jaina-Ysondre"] and db.chars["Jaina-Hyjal"])
 		T.eq(F(db, "Jaina-Hyjal"), "Jaina-Hyjal"); T.ok(db.chars["Jaina-Ysondre"])
+	end)
+
+	T.test("ForgetChar : clé GUID, nom complet ou prénom (Forever)", function()
+		local ns = T.load()
+		local F = ns.Core.ForgetChar
+		local function base()
+			return { chars = {
+				["Player-6941-0079497D"] = { name = "Lyans Minimage", recipes = {} },
+				["Player-6941-00000002"] = { name = "Aube Claire", recipes = {} },
+				["Player-6941-00000003"] = { name = "Aube Sombre", recipes = {} },
+			} }
+		end
+		local db = base()
+		T.eq(F(db, "lyans"), "Player-6941-0079497D"); T.eq(db.chars["Player-6941-0079497D"], nil)
+		db = base(); T.eq(F(db, "LYANS MINIMAGE"), "Player-6941-0079497D")
+		db = base(); T.eq(F(db, "Player-6941-0079497D"), "Player-6941-0079497D")
+		db = base(); T.eq(F(db, "aube claire"), "Player-6941-00000002"); T.ok(db.chars["Player-6941-00000003"])
+		db = base(); T.eq(F(db, "aube"), nil, "prénom ambigu")
+		T.ok(db.chars["Player-6941-00000002"] and db.chars["Player-6941-00000003"])
+		T.eq(F(db, "minimage"), nil, "le nom de famille seul ne suffit pas")
 	end)
 
 	T.test("On et Fire : écouteurs appelés dans l'ordre avec les arguments", function()

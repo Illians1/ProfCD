@@ -146,11 +146,10 @@ end
 function Slash.Debug()
 	local key = ns.charKey
 	if not key then
-		local name = UnitName and UnitName("player")
-		local realm = GetNormalizedRealmName and GetNormalizedRealmName()
-		key = Util.CharKey(name, realm)
+		key = Util.PlayerKey(UnitGUID and UnitGUID("player"), UnitName and UnitName("player"),
+			GetNormalizedRealmName and GetNormalizedRealmName())
 	end
-	Util.Print(format(L.DEBUG_HEADER, key))
+	Util.Print(format(L.DEBUG_HEADER, show(Util.PlayerName()), show(key)))
 	Util.Print(format(L.DEBUG_TIME, callText("GetServerTime", GetServerTime), callText("GetTime", GetTime)))
 	debugProfessions()
 	debugTradeSkill()
