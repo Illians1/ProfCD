@@ -93,7 +93,7 @@ function Util.ColorName(name, classFile)
 	return "|c" .. hex .. name .. "|r"
 end
 
--- Message local dans le chat, préfixé par [Cooldowns Métiers] en couleur.
+-- Message local dans le chat, préfixé par [ProfessionCD] en couleur.
 function Util.Print(msg)
 	local line = PREFIX_COLOR .. L.PREFIX .. "|r " .. tostring(msg)
 	local chat = DEFAULT_CHAT_FRAME

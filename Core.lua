@@ -217,14 +217,14 @@ end
 
 Core.On("ADDON_LOADED", function(name)
 	if name ~= ADDON_NAME then return end
-	ns.db = Core.InitDB(CooldownsMetiersDB)
-	CooldownsMetiersDB = ns.db
+	ns.db = Core.InitDB(ProfessionCDDB)
+	ProfessionCDDB = ns.db
 end)
 
 Core.On("PLAYER_LOGIN", function()
 	if not ns.db then
-		ns.db = Core.InitDB(CooldownsMetiersDB)
-		CooldownsMetiersDB = ns.db
+		ns.db = Core.InitDB(ProfessionCDDB)
+		ProfessionCDDB = ns.db
 	end
 	local name = UnitName and UnitName("player")
 	local realm = GetNormalizedRealmName and GetNormalizedRealmName()

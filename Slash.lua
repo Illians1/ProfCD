@@ -1,6 +1,6 @@
 local ADDON_NAME, ns = ...
 
--- Commande /cdm : analyse, aide et débogage. Les tâches suivantes ajoutent
+-- Commande /pcd : analyse, aide et débogage. Les tâches suivantes ajoutent
 -- leurs sous-commandes dans Slash.handlers.
 local L, Data, Util = ns.L, ns.Data, ns.Util
 local Slash = {}
@@ -167,14 +167,14 @@ end
 ---------------------------------------------------------------------------
 
 handlers[""] = Slash.ShowHelp      -- remplacé par l'ouverture de la fenêtre (tâche 8)
-handlers.aide = Slash.ShowHelp
+handlers.help = Slash.ShowHelp
 handlers.debug = function(rest)
 	if rest ~= "" then return Slash.ShowHelp() end -- « simuler » arrive à la tâche 7
 	Slash.Debug()
 end
 
-SLASH_COOLDOWNSMETIERS1 = "/cdm"
-SlashCmdList.COOLDOWNSMETIERS = function(msg)
+SLASH_PROFESSIONCD1 = "/pcd"
+SlashCmdList.PROFESSIONCD = function(msg)
 	local cmd, rest = Slash.Parse(msg)
 	local fn = handlers[cmd] or Slash.ShowHelp
 	fn(rest)

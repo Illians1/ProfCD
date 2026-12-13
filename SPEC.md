@@ -1,4 +1,4 @@
-# Spec : addon « Cooldowns Métiers » pour World of Warcraft: Forever
+# Spec : addon « ProfessionCD » pour World of Warcraft: Forever
 
 > Document destiné à Claude Code. Rédigé le 11/12/2026.
 > Langue de l'addon : français uniquement. Langue du code et des commentaires : libre, commentaires en français de préférence.
@@ -7,7 +7,7 @@
 
 Addon léger, sans dépendance externe, qui suit les recharges de **Transmutation : Arcanite** et d'**Étoffe lunaire** pour tous les personnages d'un même compte WoW. Il prévient, dans le chat, par une bannière discrète et par un son, à la connexion et en cours de session, dès qu'une recharge est prête. Un clic sur son entrée dans le menu des addons de la minimap, ou sur son bouton placé autour de la minimap, affiche la liste des temps restants par personnage.
 
-Nom de travail (modifiable) : dossier `CooldownsMetiers`, titre « Cooldowns Métiers », commande `/cdm`, variable sauvegardée `CooldownsMetiersDB`.
+Nom de travail (modifiable) : dossier `ProfessionCD`, titre « ProfessionCD », commande `/pcd`, variable sauvegardée `ProfessionCDDB`.
 
 ---
 
@@ -83,13 +83,13 @@ Sauf mention contraire, vérifiés le 11/12/2026 dans le code de l'interface Bli
 
 | # | Incertitude | Parade imposée |
 |---|---|---|
-| R1 | `C_Spell.GetSpellCooldown(17187 / 18560)` renvoie-t-il la recharge de la recette quand la fenêtre de métier est fermée ? Inconnu | Source secondaire seulement (§8). Elle ne peut **jamais** déclarer une recette prête. `/cdm debug` permet de trancher en jeu |
-| R2 | Recharge partagée entre l'Arcanite et les autres transmutations : sources contradictoires (une catégorie commune de 12 transmutations selon les données client relayées par kami-labs.fr ; « chaque transmutation a sa propre recharge » selon l'addon ProfCD ; non confirmé selon timesaver.gg) | Ne rien supposer. Toujours afficher la recharge **effective** de l'Arcanite lue via l'API. Relire après tout `SPELL_UPDATE_COOLDOWN`, tout lancement réussi du joueur et toute ouverture de la fenêtre d'Alchimie |
+| R1 | `C_Spell.GetSpellCooldown(17187 / 18560)` renvoie-t-il la recharge de la recette quand la fenêtre de métier est fermée ? Inconnu | Source secondaire seulement (§8). Elle ne peut **jamais** déclarer une recette prête. `/pcd debug` permet de trancher en jeu |
+| R2 | Recharge partagée entre l'Arcanite et les autres transmutations : sources contradictoires (une catégorie commune de 12 transmutations selon les données client relayées par kami-labs.fr ; « chaque transmutation a sa propre recharge » selon l'addon ProfessionCD ; non confirmé selon timesaver.gg) | Ne rien supposer. Toujours afficher la recharge **effective** de l'Arcanite lue via l'API. Relire après tout `SPELL_UPDATE_COOLDOWN`, tout lancement réussi du joueur et toute ouverture de la fenêtre d'Alchimie |
 | R3 | La recharge continue-t-elle hors connexion ? Comportement standard de WoW, mais non testé sur Forever (kami-labs.fr) | Stocker une échéance absolue en temps serveur, et resynchroniser à chaque connexion ou ouverture de métier du personnage |
 | R4 | `GetRecipeCooldown` est non documentée, donc susceptible de changer | Appel protégé par `pcall` + contrôle de type des retours |
 | R5 | Valeurs secrètes en combat ou en instance | Tester `issecretvalue` avant toute comparaison ou opération. Si secret ou restriction active : différer à `PLAYER_REGEN_ENABLED` ou au passage de `ADDON_RESTRICTION_STATE_CHANGED` à l'état inactif |
 | R6 | Icône `Interface\Icons\Trade_Alchemy` supposée présente | À vérifier en jeu, sinon passer à `IconAtlas` |
-| R7 | skillLine 171 (Alchimie) et 197 (Couture) : valeurs historiques | À confirmer avec `/cdm debug` |
+| R7 | skillLine 171 (Alchimie) et 197 (Couture) : valeurs historiques | À confirmer avec `/pcd debug` |
 | R8 | `isDayCooldown` vrai = la recharge se termine à la réinitialisation quotidienne | `cooldown` reste un nombre de secondes : même traitement |
 
 ## 6. Architecture
@@ -97,8 +97,8 @@ Sauf mention contraire, vérifiés le 11/12/2026 dans le code de l'interface Bli
 ### 6.1 Fichiers
 
 ```
-CooldownsMetiers/
-├── CooldownsMetiers.toc
+ProfessionCD/
+├── ProfessionCD.toc
 ├── Locale.lua        -- tous les textes FR (table L)
 ├── Data.lua          -- recettes suivies, constantes
 ├── Util.lua          -- format du temps, couleurs de classe, clé perso
@@ -109,7 +109,7 @@ CooldownsMetiers/
 ├── MainFrame.lua     -- fenêtre de liste
 ├── Compartment.lua   -- fonctions globales du menu des addons + infobulle
 ├── MinimapButton.lua -- bouton autour de la minimap
-└── Slash.lua         -- /cdm
+└── Slash.lua         -- /pcd
 tests/                -- hors addon (non listé dans le TOC), tests Lua 5.1 des fonctions pures
 README.md             -- installation et commandes
 ```
@@ -120,15 +120,15 @@ Pas de XML : toutes les frames sont créées en Lua avec `CreateFrame`. Pas de t
 
 ```
 ## Interface: 16001
-## Title: Cooldowns Métiers
+## Title: ProfessionCD
 ## Notes: Recharges Arcanite et Étoffe lunaire de tous vos personnages.
 ## Author: (à compléter)
 ## Version: 1.0.0
-## SavedVariables: CooldownsMetiersDB
+## SavedVariables: ProfessionCDDB
 ## IconTexture: Interface\Icons\Trade_Alchemy
-## AddonCompartmentFunc: CooldownsMetiers_OnCompartmentClick
-## AddonCompartmentFuncOnEnter: CooldownsMetiers_OnCompartmentEnter
-## AddonCompartmentFuncOnLeave: CooldownsMetiers_OnCompartmentLeave
+## AddonCompartmentFunc: ProfessionCD_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: ProfessionCD_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: ProfessionCD_OnCompartmentLeave
 
 Locale.lua
 Data.lua
@@ -154,7 +154,7 @@ Slash.lua
 `SavedVariables` (partagées entre tous les personnages du compte) :
 
 ```lua
-CooldownsMetiersDB = {
+ProfessionCDDB = {
   schema = 1,
   settings = {
     chat = true,
@@ -248,8 +248,8 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 - Chat, une ligne par recette ayant au moins un personnage prêt :
 
   ```
-  [Cooldowns Métiers] Arcanite prête : Thrall, Jaina
-  [Cooldowns Métiers] Étoffe lunaire prête : Malfurion
+  [ProfessionCD] Arcanite prête : Thrall, Jaina
+  [ProfessionCD] Étoffe lunaire prête : Malfurion
   ```
 
 - Rien de prêt : une ligne, par exemple `Aucune recharge prête. Prochaine : Arcanite (Thrall) dans 5 h 12 min.`
@@ -263,7 +263,7 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 - Pour chaque couple (personnage, recette) avec `readyAt > now` : `C_Timer.NewTimer(readyAt - now + 1, …)`.
 - À chaque `OnDataChanged`, annuler et reprogrammer tous les minuteurs.
 - Filet de sécurité : un ticker de 30 s vérifie `readyAt <= now and not notified`.
-- À l'échéance : chat `[Cooldowns Métiers] Arcanite prête sur Thrall.` + bannière + son, puis `notified = true`.
+- À l'échéance : chat `[ProfessionCD] Arcanite prête sur Thrall.` + bannière + son, puis `notified = true`.
 - Combat : si `InCombatLockdown()` ou `UnitAffectingCombat("player")`, le message de chat part tout de suite ; bannière et son sont différés à `PLAYER_REGEN_ENABLED`, regroupés en une seule alerte (validé par l'utilisateur, §3).
 - Anti-spam : regrouper les alertes de la même seconde ; son au plus une fois toutes les 10 s.
 
@@ -286,19 +286,19 @@ Seul le personnage connecté est lu. Les autres personnages viennent de la base.
 
 ### 10.1 Entrée du menu des addons
 
-- `CooldownsMetiers_OnCompartmentClick(addonName, buttonName)` : ouvre ou ferme la fenêtre (clic gauche comme droit).
-- `CooldownsMetiers_OnCompartmentEnter(addonName, button)` : infobulle `GameTooltip` ancrée sur `button` :
-  - titre `Cooldowns Métiers` ;
+- `ProfessionCD_OnCompartmentClick(addonName, buttonName)` : ouvre ou ferme la fenêtre (clic gauche comme droit).
+- `ProfessionCD_OnCompartmentEnter(addonName, button)` : infobulle `GameTooltip` ancrée sur `button` :
+  - titre `ProfessionCD` ;
   - `Prêtes : 2` ;
   - `Prochaine : Étoffe lunaire (Malfurion) dans 3 h 05 min` ;
   - `Clic : afficher la liste`.
-- `CooldownsMetiers_OnCompartmentLeave` : `GameTooltip:Hide()`.
+- `ProfessionCD_OnCompartmentLeave` : `GameTooltip:Hide()`.
 
 ### 10.2 Fenêtre
 
 - Environ 360 px de large, hauteur selon le contenu.
 - Déplaçable, position sauvegardée. Se ferme avec Échap (ajout à `UISpecialFrames`) et avec un bouton de fermeture.
-- Titre : `Cooldowns Métiers`.
+- Titre : `ProfessionCD`.
 - Deux blocs : `Transmutation : Arcanite` et `Étoffe lunaire`, chacun avec son icône.
 - Une ligne par personnage :
   - à gauche, le nom en couleur de classe, suivi de `(toi)` pour le personnage connecté ;
@@ -334,19 +334,19 @@ Calcul : `m = ceil(seconds / 60)` minutes, puis jours, heures et minutes.
 
 | Commande | Effet |
 |---|---|
-| `/cdm` | Ouvre ou ferme la fenêtre |
-| `/cdm aide` | Liste des commandes |
-| `/cdm test` | Bannière et son d'exemple |
-| `/cdm debug` | Pour le personnage connecté : métiers (nom, skillLine, rang) ; pour chaque recette : `C_SpellBook.IsSpellKnown`, `C_Spell.GetSpellCooldown` (champs + `issecretvalue` de chacun), `C_Secrets.ShouldSpellCooldownBeSecret`, `GetRecipeCooldown` si la fenêtre est ouverte, valeurs stockées (`readyAt`, `source`, `updatedAt`). Sert à trancher R1, R2 et R7 |
-| `/cdm debug simuler <secondes>` | Fixe une fausse échéance sur le personnage connecté pour tester les alertes de session |
-| `/cdm son on` / `off` | Active ou coupe le son |
-| `/cdm banniere on` / `off` | Active ou coupe la bannière |
-| `/cdm chat on` / `off` | Active ou coupe les messages de chat |
-| `/cdm minimap on` / `off` | Affiche ou cache le bouton de minimap |
-| `/cdm oublier <Nom>` | Supprime un personnage |
-| `/cdm reset` | Efface toutes les données, après confirmation |
+| `/pcd` | Ouvre ou ferme la fenêtre |
+| `/pcd help` | Liste des commandes |
+| `/pcd test` | Bannière et son d'exemple |
+| `/pcd debug` | Pour le personnage connecté : métiers (nom, skillLine, rang) ; pour chaque recette : `C_SpellBook.IsSpellKnown`, `C_Spell.GetSpellCooldown` (champs + `issecretvalue` de chacun), `C_Secrets.ShouldSpellCooldownBeSecret`, `GetRecipeCooldown` si la fenêtre est ouverte, valeurs stockées (`readyAt`, `source`, `updatedAt`). Sert à trancher R1, R2 et R7 |
+| `/pcd debug simuler <secondes>` | Fixe une fausse échéance sur le personnage connecté pour tester les alertes de session |
+| `/pcd son on` / `off` | Active ou coupe le son |
+| `/pcd banniere on` / `off` | Active ou coupe la bannière |
+| `/pcd chat on` / `off` | Active ou coupe les messages de chat |
+| `/pcd minimap on` / `off` | Affiche ou cache le bouton de minimap |
+| `/pcd oublier <Nom>` | Supprime un personnage |
+| `/pcd reset` | Efface toutes les données, après confirmation |
 
-Tous les messages de l'addon commencent par `[Cooldowns Métiers]` (en couleur) et s'affichent localement (`print` ou `DEFAULT_CHAT_FRAME:AddMessage`). Jamais de `SendChatMessage`.
+Tous les messages de l'addon commencent par `[ProfessionCD]` (en couleur) et s'affichent localement (`print` ou `DEFAULT_CHAT_FRAME:AddMessage`). Jamais de `SendChatMessage`.
 
 ## 12. Textes
 
@@ -355,7 +355,7 @@ Tous les textes visibles sont dans `Locale.lua` (table `L`), en français. Libel
 ## 13. Règles de code
 
 - Lua 5.1 de WoW. Chaque fichier commence par `local ADDON_NAME, ns = ...`.
-- Seuls globaux autorisés : `CooldownsMetiersDB` et les trois fonctions `CooldownsMetiers_OnCompartment*`.
+- Seuls globaux autorisés : `ProfessionCDDB` et les trois fonctions `ProfessionCD_OnCompartment*`.
 - Aucune bibliothèque externe, aucun `import` / `require`.
 - Tester l'existence d'une API avant de l'appeler (`if C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown then`). `pcall` autour de `GetRecipeCooldown`.
 - Jamais de comparaison ni d'opération sur une valeur potentiellement secrète sans test `issecretvalue` préalable.
@@ -382,15 +382,15 @@ Lua 5.1 (ou `busted` s'il est disponible), dans `tests/`, avec des simulacres de
 ### 14.2 Recette en jeu (faite par l'utilisateur)
 
 1. Copier le dossier dans `Interface\AddOns` de l'installation Forever, vérifier que l'addon n'est pas « périmé » dans la liste.
-2. Sur l'alchimiste : `/cdm debug` fenêtre fermée, puis fenêtre d'Alchimie ouverte. Noter les sorties (R1, R7).
+2. Sur l'alchimiste : `/pcd debug` fenêtre fermée, puis fenêtre d'Alchimie ouverte. Noter les sorties (R1, R7).
 3. Transmuter une Arcanite : vérifier l'échéance (≈ 47 h) dans la fenêtre.
-4. Si possible, faire une autre transmutation (essence) et relancer `/cdm debug` (R2).
+4. Si possible, faire une autre transmutation (essence) et relancer `/pcd debug` (R2).
 5. `/reload` : les données persistent, pas de résumé de connexion.
 6. Se connecter sur un autre personnage : résumé correct, l'alchimiste apparaît avec son temps restant.
-7. `/cdm debug simuler 30` : 30 s plus tard, chat + bannière + son.
+7. `/pcd debug simuler 30` : 30 s plus tard, chat + bannière + son.
 8. Même test en combat : chat immédiat, bannière et son à la sortie du combat.
 9. Menu des addons : infobulle au survol, clic → fenêtre ; Échap ferme la fenêtre.
-10. Bouton de minimap : visible, infobulle, clic → fenêtre ; le glisser autour de la minimap, `/reload` → même position ; `/cdm minimap off` le cache, `on` le réaffiche.
+10. Bouton de minimap : visible, infobulle, clic → fenêtre ; le glisser autour de la minimap, `/reload` → même position ; `/pcd minimap off` le cache, `on` le réaffiche.
 
 ### 14.3 Critères d'acceptation
 
@@ -408,13 +408,13 @@ Lua 5.1 (ou `busted` s'il est disponible), dans `tests/`, avec des simulacres de
 
 ## 15. Plan de livraison
 
-1. **Squelette** : TOC, `Locale`, `Data`, `Util`, `Core` (base + migration), `Slash` avec `/cdm aide` et `/cdm debug`. L'utilisateur lance `/cdm debug` en jeu et renvoie la sortie.
+1. **Squelette** : TOC, `Locale`, `Data`, `Util`, `Core` (base + migration), `Slash` avec `/pcd help` et `/pcd debug`. L'utilisateur lance `/pcd debug` en jeu et renvoie la sortie.
 2. **Lecture** : `Scanner` (sources A, B, C) + persistance.
-3. **Alertes** : `Notify`, `Banner`, son, `/cdm test`, `/cdm debug simuler`.
+3. **Alertes** : `Notify`, `Banner`, son, `/pcd test`, `/pcd debug simuler`.
 4. **Interface** : `MainFrame` + `Compartment` + `MinimapButton`.
 5. **Finition** : tests, relecture, `README.md` (installation, commandes).
 
-Si une sortie de `/cdm debug` contredit une hypothèse de cette spec, s'arrêter et demander avant de continuer.
+Si une sortie de `/pcd debug` contredit une hypothèse de cette spec, s'arrêter et demander avant de continuer.
 
 ## 16. Sources
 

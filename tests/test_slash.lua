@@ -1,5 +1,5 @@
--- Tests de Slash.lua : analyse des commandes, /cdm aide, /cdm debug.
--- Chaque test recharge l'addon depuis ProfCD.toc (T.load() sans argument).
+-- Tests de Slash.lua : analyse des commandes, /pcd help, /pcd debug.
+-- Chaque test recharge l'addon depuis ProfessionCD.toc (T.load() sans argument).
 
 -- true si une ligne du chat contient `needle` (recherche littérale).
 local function chatHas(M, needle)
@@ -16,7 +16,7 @@ end
 -- Ouvre une session : base chargée et personnage connecté.
 local function login(T)
 	local ns, M = T.load()
-	ns.Core.Fire("ADDON_LOADED", "ProfCD")
+	ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
 	ns.Core.Fire("PLAYER_LOGIN")
 	M.chat = {}
 	return ns, M
@@ -34,24 +34,26 @@ return function(T)
 		T.eq(cmd, ""); T.eq(rest, "")
 		cmd, rest = P("   ")
 		T.eq(cmd, ""); T.eq(rest, "")
-		cmd, rest = P("aide")
-		T.eq(cmd, "aide"); T.eq(rest, "")
+		cmd, rest = P("help")
+		T.eq(cmd, "help"); T.eq(rest, "")
 		-- le reste garde sa casse (noms de personnages)
 		cmd, rest = P("Oublier  Thrall-Ysondre ")
 		T.eq(cmd, "oublier"); T.eq(rest, "Thrall-Ysondre")
 	end)
 
-	T.test("Enregistrement de /cdm", function()
+	T.test("Enregistrement de /pcd", function()
 		local ns = T.load()
-		T.eq(SLASH_COOLDOWNSMETIERS1, "/cdm")
-		T.eq(type(SlashCmdList.COOLDOWNSMETIERS), "function")
+		T.eq(SLASH_PROFESSIONCD1, "/pcd")
+		T.eq(type(SlashCmdList.PROFESSIONCD), "function")
 		T.eq(type(ns.Slash.handlers), "table")
+		T.eq(ns.Slash.handlers.help, ns.Slash.ShowHelp)
+		T.eq(ns.Slash.handlers.aide, nil)
 	end)
 
-	T.test("/cdm aide liste toutes les commandes", function()
+	T.test("/pcd help liste toutes les commandes", function()
 		local ns, M = T.load()
 		local L = ns.L
-		SlashCmdList.COOLDOWNSMETIERS("aide")
+		SlashCmdList.PROFESSIONCD("help")
 		T.ok(chatHas(M, L.HELP_HEADER), "en-tête absent")
 		for _, k in ipairs({ "HELP_TOGGLE", "HELP_HELP", "HELP_TEST", "HELP_DEBUG", "HELP_SIMULATE",
 			"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_FORGET", "HELP_RESET" }) do
@@ -63,20 +65,20 @@ return function(T)
 		end
 	end)
 
-	T.test("Commande inconnue et /cdm seul : aide", function()
+	T.test("Commande inconnue et /pcd seul : aide", function()
 		local ns, M = T.load()
-		SlashCmdList.COOLDOWNSMETIERS("nimportequoi")
+		SlashCmdList.PROFESSIONCD("nimportequoi")
 		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (commande inconnue)")
 		M.chat = {}
-		SlashCmdList.COOLDOWNSMETIERS("")
-		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (/cdm seul)")
+		SlashCmdList.PROFESSIONCD("")
+		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (/pcd seul)")
 		T.eq(type(ns.Slash.handlers[""]), "function")
 		M.chat = {}
-		SlashCmdList.COOLDOWNSMETIERS("  AIDE ")
+		SlashCmdList.PROFESSIONCD("  HELP ")
 		T.ok(chatHas(M, ns.L.HELP_HEADER), "aide absente (majuscules)")
 	end)
 
-	T.test("/cdm debug : valeur secrète affichée <secret>", function()
+	T.test("/pcd debug : valeur secrète affichée <secret>", function()
 		local ns, M = login(T)
 		M.spellCD[17187] = { startTime = M.SECRET, duration = M.SECRET, isEnabled = true, isActive = true }
 		ns.Slash.handlers.debug("")
@@ -85,7 +87,7 @@ return function(T)
 		T.ok(chatHas(M, "isActive = true (issecretvalue : false)"), "champ isActive mal affiché")
 	end)
 
-	T.test("/cdm debug : GetRecipeCooldown en erreur", function()
+	T.test("/pcd debug : GetRecipeCooldown en erreur", function()
 		local ns, M = login(T)
 		M.recipeCD[17187] = "error"
 		ns.Slash.handlers.debug("")
@@ -94,7 +96,7 @@ return function(T)
 		T.ok(chatHas(M, "(18560)"), "Étoffe lunaire absente")
 	end)
 
-	T.test("/cdm debug : valeurs brutes", function()
+	T.test("/pcd debug : valeurs brutes", function()
 		local ns, M = login(T)
 		M.professions = {
 			{ name = "Alchimie", rank = 300, skillLine = 171 },
@@ -123,7 +125,7 @@ return function(T)
 		T.ok(chatHas(M, "GetServerTime 1765480000, GetTime 1000"), "horloges absentes")
 	end)
 
-	T.test("/cdm debug : APIs absentes, sans base, sans métier", function()
+	T.test("/pcd debug : APIs absentes, sans base, sans métier", function()
 		local ns, M = T.load()
 		C_TradeSkillUI = nil
 		C_Secrets = nil
@@ -140,7 +142,7 @@ return function(T)
 		T.ok(chatHas(M2, ns2.L.DEBUG_NO_PROFESSION), "« aucun métier » attendu")
 	end)
 
-	T.test("/cdm debug : cooldown absent ou API qui lève une erreur", function()
+	T.test("/pcd debug : cooldown absent ou API qui lève une erreur", function()
 		local ns, M = login(T)
 		C_Spell.GetSpellCooldown = function() error("boum") end
 		C_SpellBook.IsSpellKnown = function() return M.SECRET end

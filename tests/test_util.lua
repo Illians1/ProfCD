@@ -89,18 +89,18 @@ return function(T)
 		U.Print("bonjour")
 		local line = M.chat[#M.chat]
 		T.ok(line, "aucune ligne")
-		T.ok(line:find("[Cooldowns Métiers]", 1, true), "préfixe absent")
+		T.ok(line:find("[ProfessionCD]", 1, true), "préfixe absent")
 		T.ok(line:find("|c", 1, true) == 1, "préfixe non coloré")
 		T.eq(line:sub(-7), "bonjour")
 	end)
 
 	T.test("Locale : textes exacts", function()
-		T.eq(L.PREFIX, "[Cooldowns Métiers]"); T.eq(L.TITLE, "Cooldowns Métiers")
+		T.eq(L.PREFIX, "[ProfessionCD]"); T.eq(L.TITLE, "ProfessionCD")
 		T.eq(L.ARCANITE, "Arcanite"); T.eq(L.MOONCLOTH, "Étoffe lunaire")
 		T.eq(L.SYNC, "À synchroniser"); T.eq(L.FMT_HM, "%d h %02d min")
 		T.eq(L.SUMMARY_NEXT, "Aucune recharge prête. Prochaine : %s (%s) dans %s.")
 		T.eq(L.ALERT_ONE, "%s prête sur %s."); T.eq(L.BANNER_MULTI, "%d recharges prêtes")
-		T.eq(L.RESET_CONFIRM, "Effacer toutes les données de Cooldowns Métiers ?")
+		T.eq(L.RESET_CONFIRM, "Effacer toutes les données de ProfessionCD ?")
 		for _, k in ipairs({ "HELP_HELP", "HELP_TOGGLE", "HELP_TEST", "HELP_DEBUG", "HELP_SIMULATE",
 			"HELP_SOUND", "HELP_BANNER", "HELP_CHAT", "HELP_FORGET", "HELP_RESET", "DEBUG_SECRET" }) do
 			T.eq(type(L[k]), "string", k)

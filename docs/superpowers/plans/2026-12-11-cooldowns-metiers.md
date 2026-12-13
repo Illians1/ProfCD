@@ -1,13 +1,13 @@
-# Cooldowns Métiers (ProfCD) : plan de développement
+# ProfessionCD : plan de développement
 
 > **Pour les agents :** sous-skill requis : superpowers:subagent-driven-development (recommandé) ou superpowers:executing-plans, tâche par tâche. Les étapes utilisent des cases à cocher (`- [ ]`).
 
 ## Contexte
 
-`SPEC.md` (racine de l'addon) décrit un addon WoW: Forever (interface 16001) qui suit les recharges de Transmutation : Arcanite (17187) et d'Étoffe lunaire (18560) sur tous les personnages du compte, prévient par chat, bannière et son, et liste les temps restants depuis le menu des addons de la minimap ou depuis un bouton placé autour de la minimap. Le dossier de travail ne contient que la spec. Ce plan découpe la livraison du §15 de la spec en tâches courtes. Chaque tâche a ses tests hors jeu (LuaJIT) et se termine par un commit. Un point d'arrêt en jeu (`/cdm debug`) est prévu après la tâche 3 pour lever les incertitudes R1, R2 et R7 avant d'écrire le Scanner.
+`SPEC.md` (racine de l'addon) décrit un addon WoW: Forever (interface 16001) qui suit les recharges de Transmutation : Arcanite (17187) et d'Étoffe lunaire (18560) sur tous les personnages du compte, prévient par chat, bannière et son, et liste les temps restants depuis le menu des addons de la minimap ou depuis un bouton placé autour de la minimap. Le dossier de travail ne contient que la spec. Ce plan découpe la livraison du §15 de la spec en tâches courtes. Chaque tâche a ses tests hors jeu (LuaJIT) et se termine par un commit. Un point d'arrêt en jeu (`/pcd debug`) est prévu après la tâche 3 pour lever les incertitudes R1, R2 et R7 avant d'écrire le Scanner.
 
 **Décisions prises avec l'utilisateur (11/12/2026) :**
-- Le dossier reste `ProfCD`, le TOC s'appelle donc `ProfCD.toc`. Tout le reste suit la spec : titre « Cooldowns Métiers », `/cdm`, `CooldownsMetiersDB`, fonctions `CooldownsMetiers_OnCompartment*`.
+- Le dossier est `ProfessionCD`, le TOC s'appelle donc `ProfessionCD.toc`. Tout le reste suit la spec : titre « ProfessionCD », `/pcd`, `ProfessionCDDB`, fonctions `ProfessionCD_OnCompartment*`.
 - `git init` au début, un commit par tâche.
 - Ajout d'un bouton de minimap fait maison, en plus de l'entrée du menu des addons (SPEC.md §10.4, mise à jour le même jour).
 
@@ -21,10 +21,10 @@
 
 ## Contraintes globales
 
-- `## Interface: 16001`. Fichier TOC : `ProfCD.toc`. Ordre de chargement : `Locale.lua, Data.lua, Util.lua, Core.lua, Scanner.lua, Notify.lua, Banner.lua, MainFrame.lua, Compartment.lua, MinimapButton.lua, Slash.lua`. Chaque tâche ajoute ses fichiers au TOC à leur place dans cet ordre.
-- Chaque fichier Lua commence par `local ADDON_NAME, ns = ...`. Ne jamais coder le nom de l'addon en dur (`ADDON_NAME` vaut `"ProfCD"`).
+- `## Interface: 16001`. Fichier TOC : `ProfessionCD.toc`. Ordre de chargement : `Locale.lua, Data.lua, Util.lua, Core.lua, Scanner.lua, Notify.lua, Banner.lua, MainFrame.lua, Compartment.lua, MinimapButton.lua, Slash.lua`. Chaque tâche ajoute ses fichiers au TOC à leur place dans cet ordre.
+- Chaque fichier Lua commence par `local ADDON_NAME, ns = ...`. Ne jamais coder le nom de l'addon en dur (`ADDON_NAME` vaut `"ProfessionCD"`).
 - Lua 5.1 strict : pas de `goto`, pas de `require` ni d'`import`, pas de XML, pas de bibliothèque externe.
-- Globaux autorisés : `CooldownsMetiersDB`, `CooldownsMetiers_OnCompartmentClick`, `CooldownsMetiers_OnCompartmentEnter`, `CooldownsMetiers_OnCompartmentLeave`. Plus deux exceptions inévitables : `SLASH_COOLDOWNSMETIERS1` (exigé par le système de commandes) et le nom de frame `CooldownsMetiersFrame` (exigé par `UISpecialFrames`, §10.2). Ajouter des clés dans `SlashCmdList`, `StaticPopupDialogs` et `UISpecialFrames` est permis. Un test vérifie cette liste.
+- Globaux autorisés : `ProfessionCDDB`, `ProfessionCD_OnCompartmentClick`, `ProfessionCD_OnCompartmentEnter`, `ProfessionCD_OnCompartmentLeave`. Plus deux exceptions inévitables : `SLASH_PROFESSIONCD1` (exigé par le système de commandes) et le nom de frame `ProfessionCDFrame` (exigé par `UISpecialFrames`, §10.2). Ajouter des clés dans `SlashCmdList`, `StaticPopupDialogs` et `UISpecialFrames` est permis. Un test vérifie cette liste.
 - Temps stockés : `GetServerTime()` uniquement. `GetTime()` sert seulement à convertir les valeurs de `C_Spell`.
 - Toute valeur potentiellement secrète passe par `ns.Util.IsSecret(v)` avant comparaison ou calcul.
 - Vérifier l'existence d'une API avant de l'appeler. `GetRecipeCooldown` toujours sous `pcall`.
@@ -33,7 +33,7 @@
 - Le chemin du dossier contient des espaces et des parenthèses. Lancer toutes les commandes depuis la racine de l'addon (le dossier de travail), avec des chemins relatifs.
 - Tests : `luajit tests/run.lua` (doit afficher `0 échec`, code de sortie 0) et `luajit tests/syntax.lua`.
 - Messages de commit : se terminent par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Si une sortie de `/cdm debug` contredit une hypothèse de la spec : s'arrêter et demander à l'utilisateur.
+- Si une sortie de `/pcd debug` contredit une hypothèse de la spec : s'arrêter et demander à l'utilisateur.
 - Ne pas lire ni reprendre le code des addons voisins (`..\CraftTracker` est « All Rights Reserved »).
 
 ## Points de vigilance (non couverts par la spec, testés dans la tâche indiquée)
@@ -41,7 +41,7 @@
 1. **`GetProfessions()` vide au chargement** (données pas encore prêtes) : ne supprimer aucune entrée, sinon un alchimiste perd ses données. Testé tâche 4.
 2. **Noms accentués dans la bannière tronquée** (« Jaïna ») : couper sur une frontière de caractère UTF-8, jamais au milieu d'un octet multiple. Testé tâche 1.
 3. **Doublon à la connexion** : une recette prête doit apparaître dans le résumé, puis ne déclencher aucune alerte « en session » (ni minuteur ni ticker). Testé tâche 7.
-4. **`/cdm oublier thrall`** (minuscule) doit trouver `Thrall-Royaume`. Testé tâche 8.
+4. **`/pcd oublier thrall`** (minuscule) doit trouver `Thrall-Royaume`. Testé tâche 8.
 5. **SavedVariables partielles** (clé de réglage manquante, `chars` corrompu) : compléter avec les valeurs par défaut sans écraser les réglages existants. Testé tâche 2.
 
 ---
@@ -53,8 +53,8 @@
 | `.gitignore`, `docs/superpowers/plans/2026-12-11-cooldowns-metiers.md` | dépôt, copie de ce plan | 1 |
 | `tests/mocks.lua`, `tests/run.lua`, `tests/syntax.lua` | simulacres WoW, harnais, contrôle syntaxique | 1, 2 |
 | `Locale.lua`, `Data.lua`, `Util.lua` | textes, constantes, fonctions pures | 1 |
-| `ProfCD.toc`, `Core.lua` | base, migration, évènements | 2 |
-| `Slash.lua` | `/cdm` | 3, 7, 8, 9 |
+| `ProfessionCD.toc`, `Core.lua` | base, migration, évènements | 2 |
+| `Slash.lua` | `/pcd` | 3, 7, 8, 9 |
 | `Scanner.lua` | sources A, B, C | 4, 5 |
 | `Notify.lua`, `Banner.lua` | résumé, minuteurs, alertes | 6, 7 |
 | `MainFrame.lua`, `Compartment.lua` | fenêtre, menu des addons | 8 |
@@ -70,8 +70,8 @@
 
 **Interfaces produites :**
 - `tests/mocks.lua` renvoie `M` : `M.reset()` (installe tous les globaux simulés), `M.now` (temps serveur, départ `1765480000`), `M.game` (GetTime, départ `1000`), `M.advance(sec)` (avance les deux horloges et exécute les `C_Timer` échus, dans l'ordre), `M.SECRET` (valeur sentinelle : `issecretvalue(M.SECRET) == true` ; toute arithmétique dessus lève une erreur, ce qui fait échouer un code qui oublie le test), `M.combat` (pilote `InCombatLockdown` et `UnitAffectingCombat`), `M.chat` (lignes reçues par `print` et `DEFAULT_CHAT_FRAME:AddMessage`), `M.sounds` (appels `PlaySound`), `M.spellCD[id]`, `M.recipeInfo[id]`, `M.recipeCD[id]` (nombre, `nil` ou `"error"` pour lever une erreur), `M.professionID`, `M.linked`, `M.guild`, `M.npc`, `M.professions` (liste `{name, skillLine, rank}`), `M.known[id]`, `M.popups` (appels `StaticPopup_Show`), `M.tooltip` (lignes de `GameTooltip`), `M.globalsWritten` (globaux créés pendant `T.load`). Joueur simulé : `UnitName → "Thrall"`, `GetNormalizedRealmName → "Ysondre"`, `UnitClass → "Chaman", "SHAMAN"`. `CreateFrame` renvoie une frame factice : méthodes inconnues sans effet, `SetText`/`GetText`, `Show`/`Hide`/`IsShown` et `RegisterEvent`/`RegisterUnitEvent` fonctionnels, `SetScript` stocké dans `frame.scripts`. `C_Timer.After`, `NewTimer` (avec `:Cancel()`) et `NewTicker` passent par la file de `M.advance`.
-- `tests/run.lua` : liste explicite des fichiers `tests/test_*.lua`. Chaque fichier renvoie `function(T)`. `T.test(nom, fn)`, `T.eq(a, b, msg)`, `T.ok(v, msg)`, `T.load(files)` (appelle `M.reset()`, crée `ns = {}`, exécute chaque fichier avec `loadfile(f)("ProfCD", ns)`, renvoie `ns, M`). Si `files` vaut `nil`, il lit la liste dans `ProfCD.toc`. Pendant `T.load`, un `__newindex` sur `_G` remplit `M.globalsWritten`. Affiche `N tests, K échec(s)` et termine par `os.exit(K == 0 and 0 or 1)`.
-- `ns.L` : clés et textes exacts de la spec. `PREFIX="[Cooldowns Métiers]"`, `TITLE="Cooldowns Métiers"`, `ARCANITE="Arcanite"`, `MOONCLOTH="Étoffe lunaire"`, `READY="Prêt"`, `SYNC="À synchroniser"`, `SYNC_TIP="Connecte ce personnage et ouvre sa fenêtre de métier."`, `YOU="(toi)"`, `NO_CHAR="Aucun personnage"`, `LESS_MIN="< 1 min"`, `FMT_MIN="%d min"`, `FMT_HM="%d h %02d min"`, `FMT_DH="%d j %d h"`, `SUMMARY_READY="%s prête : %s"`, `SUMMARY_NEXT="Aucune recharge prête. Prochaine : %s (%s) dans %s."`, `SUMMARY_NO_DATA="Ouvre la fenêtre d'Alchimie ou de Couture de tes personnages pour les enregistrer."`, `SUMMARY_SYNC="À synchroniser : %s"`, `ALERT_ONE="%s prête sur %s."`, `BANNER_MULTI="%d recharges prêtes"`, `TT_READY="Prêtes : %d"`, `TT_NEXT="Prochaine : %s (%s) dans %s"`, `TT_CLICK="Clic : afficher la liste"`, `FORGET_MENU="Oublier ce personnage"`, `FORGET_CONFIRM="Oublier %s ?"`, `RESET_CONFIRM="Effacer toutes les données de Cooldowns Métiers ?"`, plus `HELP_*` (une ligne par commande du §11) et les libellés de `/cdm debug`, rédigés par l'exécutant en français.
+- `tests/run.lua` : liste explicite des fichiers `tests/test_*.lua`. Chaque fichier renvoie `function(T)`. `T.test(nom, fn)`, `T.eq(a, b, msg)`, `T.ok(v, msg)`, `T.load(files)` (appelle `M.reset()`, crée `ns = {}`, exécute chaque fichier avec `loadfile(f)("ProfessionCD", ns)`, renvoie `ns, M`). Si `files` vaut `nil`, il lit la liste dans `ProfessionCD.toc`. Pendant `T.load`, un `__newindex` sur `_G` remplit `M.globalsWritten`. Affiche `N tests, K échec(s)` et termine par `os.exit(K == 0 and 0 or 1)`.
+- `ns.L` : clés et textes exacts de la spec. `PREFIX="[ProfessionCD]"`, `TITLE="ProfessionCD"`, `ARCANITE="Arcanite"`, `MOONCLOTH="Étoffe lunaire"`, `READY="Prêt"`, `SYNC="À synchroniser"`, `SYNC_TIP="Connecte ce personnage et ouvre sa fenêtre de métier."`, `YOU="(toi)"`, `NO_CHAR="Aucun personnage"`, `LESS_MIN="< 1 min"`, `FMT_MIN="%d min"`, `FMT_HM="%d h %02d min"`, `FMT_DH="%d j %d h"`, `SUMMARY_READY="%s prête : %s"`, `SUMMARY_NEXT="Aucune recharge prête. Prochaine : %s (%s) dans %s."`, `SUMMARY_NO_DATA="Ouvre la fenêtre d'Alchimie ou de Couture de tes personnages pour les enregistrer."`, `SUMMARY_SYNC="À synchroniser : %s"`, `ALERT_ONE="%s prête sur %s."`, `BANNER_MULTI="%d recharges prêtes"`, `TT_READY="Prêtes : %d"`, `TT_NEXT="Prochaine : %s (%s) dans %s"`, `TT_CLICK="Clic : afficher la liste"`, `FORGET_MENU="Oublier ce personnage"`, `FORGET_CONFIRM="Oublier %s ?"`, `RESET_CONFIRM="Effacer toutes les données de ProfessionCD ?"`, plus `HELP_*` (une ligne par commande du §11) et les libellés de `/pcd debug`, rédigés par l'exécutant en français.
 - `ns.Data` : `SCHEMA = 1` ; `ORDER = {17187, 18560}` ; `RECIPES[17187] = {id=17187, skillLine=171, duration=169200, label=L.ARCANITE}`, `RECIPES[18560] = {id=18560, skillLine=197, duration=342000, label=L.MOONCLOTH}` ; `DEFAULT_SETTINGS` (le bloc `settings` du §7 tel quel) ; `TIMING = {tradeDebounce=0.5, spellDebounce=1, castDelay=2, loginSpell=3, loginSummary=8, safetyTick=30, soundMinGap=10, minSpellDuration=60, bannerFadeIn=0.3, bannerFadeOut=1, jitter=2}` ; `BANNER_MAX_BYTES = 110`.
 - `ns.Util` : `FormatRemaining(seconds) -> string` ; `CharKey(name, realm) -> "Nom-Royaume"` ; `Status(entry, now) -> "sync"|"ready"|"wait", remaining` ; `SortRows(rows, now)` (trie en place des `{name, readyAt}`) ; `Truncate(text, maxBytes) -> string` (sûr en UTF-8, ajoute `…` s'il coupe) ; `JoinNames(list) -> "A, B"` ; `IsSecret(v) -> bool` (`issecretvalue` absent = `false`) ; `ColorName(name, classFile)` (via `RAID_CLASS_COLORS` s'il existe) ; `Print(msg)` (préfixe `L.PREFIX` en couleur, `DEFAULT_CHAT_FRAME:AddMessage`).
 
@@ -107,7 +107,7 @@ T.eq(ns.Util.CharKey("Thrall", "Ysondre"), "Thrall-Ysondre")
 
 ### Tâche 2 : TOC, Core (base, migration, évènements)
 
-**Fichiers :** créer `ProfCD.toc` (bloc du §6.2, liste limitée à `Locale.lua, Data.lua, Util.lua, Core.lua` pour l'instant), `Core.lua`, `tests/syntax.lua`, `tests/test_core.lua`.
+**Fichiers :** créer `ProfessionCD.toc` (bloc du §6.2, liste limitée à `Locale.lua, Data.lua, Util.lua, Core.lua` pour l'instant), `Core.lua`, `tests/syntax.lua`, `tests/test_core.lua`.
 
 **Interfaces :**
 - Consomme : `ns.Data.SCHEMA`, `ns.Data.DEFAULT_SETTINGS`, `ns.Data.RECIPES`, `ns.Util.CharKey`.
@@ -118,8 +118,8 @@ T.eq(ns.Util.CharKey("Thrall", "Ysondre"), "Thrall-Ysondre")
   - `ns.Core.On(event, fn)`, `ns.Core.OnUnit(event, unit, fn)` (via `RegisterUnitEvent`), `ns.Core.Fire(event, ...)` (le gestionnaire `OnEvent`, appelable depuis les tests).
   - `ns.Core.Debounce(key, delay, fn)` : un seul appel `fn` après le dernier déclenchement.
   - `ns.Core.OnChange(fn)` et `ns.Core.DataChanged()` : appelle les écouteurs enregistrés (Notify et MainFrame plus tard).
-  - État partagé : `ns.db` (posé sur `ADDON_LOADED` de `ADDON_NAME`, avec `CooldownsMetiersDB = ns.db`) ; `ns.charKey` et `EnsureChar` sur `PLAYER_LOGIN`.
-- `tests/syntax.lua` : lit `ProfCD.toc`, vérifie `## Interface: 16001`, puis pour chaque fichier listé : `loadfile` sans erreur, première ligne `local ADDON_NAME, ns = ...`, absence de `goto`, `require` et `import(`, et absence de BOM UTF-8. Code de sortie 1 en cas d'échec.
+  - État partagé : `ns.db` (posé sur `ADDON_LOADED` de `ADDON_NAME`, avec `ProfessionCDDB = ns.db`) ; `ns.charKey` et `EnsureChar` sur `PLAYER_LOGIN`.
+- `tests/syntax.lua` : lit `ProfessionCD.toc`, vérifie `## Interface: 16001`, puis pour chaque fichier listé : `loadfile` sans erreur, première ligne `local ADDON_NAME, ns = ...`, absence de `goto`, `require` et `import(`, et absence de BOM UTF-8. Code de sortie 1 en cas d'échec.
 
 - [x] **Étape 1 : écrire les tests qui échouent** (`tests/test_core.lua`) :
 
@@ -132,7 +132,7 @@ T.eq(p.settings.sound, false); T.eq(p.settings.bannerSeconds, 6); T.eq(p.setting
 T.eq(p.settings.minimap.angle, 225); T.eq(p.settings.minimap.hide, false)
 T.eq(p.chars.bad, nil); T.ok(p.chars["A-R"].recipes[17187]); T.eq(p.chars["A-R"].recipes[999], nil)
 -- évènements
-ns.Core.Fire("ADDON_LOADED", "ProfCD"); T.eq(CooldownsMetiersDB, ns.db)
+ns.Core.Fire("ADDON_LOADED", "ProfessionCD"); T.eq(ProfessionCDDB, ns.db)
 ns.Core.Fire("PLAYER_LOGIN"); T.eq(ns.charKey, "Thrall-Ysondre"); T.eq(ns.db.chars["Thrall-Ysondre"].class, "SHAMAN")
 -- anti-rebond
 local n = 0; for i = 1, 5 do ns.Core.Debounce("k", 0.5, function() n = n + 1 end); M.advance(0.1) end
@@ -141,20 +141,20 @@ M.advance(1); T.eq(n, 1)
 ```
 
 - [x] **Étape 2 : lancer** `luajit tests/run.lua`. Attendu : échecs sur `test_core`.
-- [x] **Étape 3 : écrire `Core.lua`, `ProfCD.toc`, `tests/syntax.lua`.** Le TOC est en UTF-8 sans BOM, avec `## IconTexture: Interface\Icons\Trade_Alchemy`.
+- [x] **Étape 3 : écrire `Core.lua`, `ProfessionCD.toc`, `tests/syntax.lua`.** Le TOC est en UTF-8 sans BOM, avec `## IconTexture: Interface\Icons\Trade_Alchemy`.
 - [x] **Étape 4 : lancer** `luajit tests/run.lua` puis `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`.
 - [x] **Étape 5 : commit** `feat: TOC, base de données et gestion des évènements`.
 
 ---
 
-### Tâche 3 : `/cdm aide` et `/cdm debug`, puis point d'arrêt en jeu
+### Tâche 3 : `/pcd help` et `/pcd debug`, puis point d'arrêt en jeu
 
 **Fichiers :** créer `Slash.lua` (ajouté en fin de TOC), `tests/test_slash.lua`.
 
 **Interfaces :**
 - Consomme : `ns.Core`, `ns.Util.Print`, `ns.Util.IsSecret`, `ns.Data`.
-- Produit : `ns.Slash.Parse(msg) -> cmd, rest` (pure, minuscules, espaces retirés) ; `ns.Slash.handlers[cmd] = fn(rest)` (table que les tâches 7 et 8 complètent) ; `SLASH_COOLDOWNSMETIERS1 = "/cdm"`. Commande inconnue → aide. `/cdm` seul → `handlers[""]`, qui affiche l'aide jusqu'à la tâche 8.
-- `/cdm debug` affiche, pour le personnage connecté, toutes les valeurs brutes, chacune protégée (`pcall`, test d'existence) :
+- Produit : `ns.Slash.Parse(msg) -> cmd, rest` (pure, minuscules, espaces retirés) ; `ns.Slash.handlers[cmd] = fn(rest)` (table que les tâches 7 et 8 complètent) ; `SLASH_PROFESSIONCD1 = "/pcd"`. Commande inconnue → aide. `/pcd` seul → `handlers[""]`, qui affiche l'aide jusqu'à la tâche 8.
+- `/pcd debug` affiche, pour le personnage connecté, toutes les valeurs brutes, chacune protégée (`pcall`, test d'existence) :
   - les métiers : `GetProfessions()` puis, pour chacun, nom, skillLine et rang ;
   - `C_TradeSkillUI.GetBaseProfessionInfo()` (`professionID`, `professionName`) et `IsTradeSkillLinked/Guild`, `IsNPCCrafting` ;
   - pour chaque recette : `C_SpellBook.IsSpellKnown`, `C_Secrets.ShouldSpellCooldownBeSecret`, chaque champ de `C_Spell.GetSpellCooldown` avec son `issecretvalue` (une valeur secrète s'affiche `<secret>`, jamais convertie), `GetRecipeCooldown` (les 4 retours ou le message d'erreur, mention « fiable seulement fenêtre ouverte »), `GetRecipeInfo(id).learned`, et les valeurs stockées `readyAt`, `source`, `updatedAt`.
@@ -163,8 +163,8 @@ M.advance(1); T.eq(n, 1)
 - [x] **Étape 2 : lancer les tests.** Attendu : échecs.
 - [x] **Étape 3 : écrire `Slash.lua`, l'ajouter au TOC.**
 - [x] **Étape 4 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : verts.
-- [x] **Étape 5 : commit** `feat: commandes /cdm aide et /cdm debug`.
-- [ ] **Étape 6 : POINT D'ARRÊT.** Demander à l'utilisateur, en jeu : vérifier que l'addon n'est pas « périmé », puis lancer `/cdm debug` sur l'alchimiste fenêtre fermée, puis fenêtre d'Alchimie ouverte, idem sur le couturier (et après une autre transmutation si possible, pour R2). Il colle les sorties. Ensuite :
+- [x] **Étape 5 : commit** `feat: commandes /pcd aide et /pcd debug`.
+- [ ] **Étape 6 : POINT D'ARRÊT.** Demander à l'utilisateur, en jeu : vérifier que l'addon n'est pas « périmé », puis lancer `/pcd debug` sur l'alchimiste fenêtre fermée, puis fenêtre d'Alchimie ouverte, idem sur le couturier (et après une autre transmutation si possible, pour R2). Il colle les sorties. Ensuite :
   - skillLine ≠ 171 ou 197 → corriger `ns.Data.RECIPES` ;
   - `GetRecipeCooldown` absente ou erreur fenêtre ouverte → **s'arrêter et demander** ;
   - `C_Spell.GetSpellCooldown` actif fenêtre fermée → R1 résolu, les règles du §8.2 restent inchangées ;
@@ -233,7 +233,7 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - `PLAYER_REGEN_ENABLED` et `ADDON_RESTRICTION_STATE_CHANGED` → si `pendingSpell`, `ScanSpells` (qui revérifie lui-même le secret).
 - `ScanSpells` : si `InCombatLockdown()` ou `C_Secrets.ShouldSpellCooldownBeSecret(id)` vrai (et non secret), ou si `ApplySpell` renvoie `"deferred"` → `pendingSpell = true` et on s'arrête ; sinon `pendingSpell = false`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent** (`T.load()` sur le TOC, puis `Fire("ADDON_LOADED","ProfCD")` et `Fire("PLAYER_LOGIN")`) :
+- [ ] **Étape 1 : écrire les tests qui échouent** (`T.load()` sur le TOC, puis `Fire("ADDON_LOADED","ProfessionCD")` et `Fire("PLAYER_LOGIN")`) :
   1. `M.linked = true`, `Fire("TRADE_SKILL_SHOW")`, `M.advance(1)` → aucune entrée créée.
   2. `M.professionID = 171`, `M.recipeInfo[17187] = {learned=true}`, `M.recipeCD[17187] = 7200`, 5 `TRADE_SKILL_LIST_UPDATE` espacés de 0,1 s, puis `M.advance(1)` → `readyAt == M.now + 7200` (à ±1 s près), et `GetRecipeInfo` appelée une seule fois (compteur dans le mock).
   3. `Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 17187)` → `readyAt == M.now + 169200`, `source == "cast"` ; `M.advance(2.1)` → `ScanSpells` a lu `M.spellCD[17187]`.
@@ -290,14 +290,14 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
   - `RunLoginSummary` : affiche `chat` (si `settings.chat`), bannière et son si `banner`, puis `notified = true` sur `announced`.
   - Slash : `test` (bannière d'exemple et son, même si les réglages les coupent) ; `debug simuler <s>` (première recette présente du personnage, sinon Arcanite : `readyAt = now + s`, `source = "cast"`, `notified = false`, puis `DataChanged`) ; `son|banniere|chat on|off` (confirmation dans le chat).
 
-- [ ] **Étape 1 : écrire les tests qui échouent.** Préambule commun : `T.load()`, puis `Fire("ADDON_LOADED","ProfCD")`, `Fire("PLAYER_LOGIN")` et `Fire("PLAYER_ENTERING_WORLD", false, true)` pour démarrer Notify (sauf les tests 5 et 6).
-  1. Hors combat, `/cdm debug simuler 30`, `M.advance(32)` → une ligne contenant `"prête sur Thrall."`, `#M.sounds == 1`, bannière visible, `notified == true` ; `M.advance(120)` → rien de plus.
+- [ ] **Étape 1 : écrire les tests qui échouent.** Préambule commun : `T.load()`, puis `Fire("ADDON_LOADED","ProfessionCD")`, `Fire("PLAYER_LOGIN")` et `Fire("PLAYER_ENTERING_WORLD", false, true)` pour démarrer Notify (sauf les tests 5 et 6).
+  1. Hors combat, `/pcd debug simuler 30`, `M.advance(32)` → une ligne contenant `"prête sur Thrall."`, `#M.sounds == 1`, bannière visible, `notified == true` ; `M.advance(120)` → rien de plus.
   2. `M.combat = true`, deux recettes simulées à 5 s → après échéance, 2 lignes de chat, `#M.sounds == 0`, bannière cachée ; `M.combat = false`, `Fire("PLAYER_REGEN_ENABLED")` → `#M.sounds == 1`, bannière contenant `"2 recharges prêtes"`.
   3. Deux échéances dans la même seconde → une seule bannière, un seul son.
   4. Deux alertes à 5 s d'intervalle → 1 son ; à 11 s → 2 sons.
   5. Point de vigilance 3 : recette prête `notified=false` en base, `Fire("PLAYER_ENTERING_WORLD", true, false)`, `M.advance(40)` → la recette apparaît une seule fois dans `M.chat` (résumé), aucune ligne `"prête sur"`.
   6. `Fire("PLAYER_ENTERING_WORLD", false, true)` (rechargement) → aucune ligne de résumé.
-  7. `/cdm son off`, puis alerte → `#M.sounds == 0`. `/cdm test` → bannière visible et 1 son.
+  7. `/pcd son off`, puis alerte → `#M.sounds == 0`. `/pcd test` → bannière visible et 1 son.
   8. `Banner.Show("a")` puis `Banner.Show("b")` → une seule frame créée, texte `"b"`.
 - [ ] **Étape 2 : lancer.** Attendu : échecs.
 - [ ] **Étape 3 : implémenter `Banner.lua`, la partie runtime de `Notify.lua` et les commandes.** Ajouter `Notify.lua` et `Banner.lua` au TOC.
@@ -314,18 +314,18 @@ c = {recipes={}}; S.ApplyCast(c, 18560, now); T.eq(c.recipes[18560].readyAt, now
 - Consomme : `ns.Util.Status/SortRows/FormatRemaining/ColorName`, `ns.Notify.CountReady/FindNext`, `ns.Core.ForgetChar/OnChange/DataChanged`.
 - Produit :
   - `ns.MainFrame.BuildRows(db, recipeID, now, currentKey) -> rows` (pure) : `{key, name, class, readyAt, status, remaining, isMe}`, triées par `Util.SortRows`, seulement les personnages qui ont l'entrée.
-  - `ns.MainFrame.Show()`, `Hide()`, `Toggle()`, `Refresh()`. La frame s'appelle `CooldownsMetiersFrame` et est ajoutée à `UISpecialFrames`. Largeur 360, hauteur calculée, déplaçable, position enregistrée dans `settings.window` au relâchement, bouton de fermeture `UIPanelCloseButton`. Deux blocs avec icône (`C_Spell.GetSpellTexture`) et titre (`C_Spell.GetSpellName`, sinon `label`). Lignes : nom en couleur de classe + ` (toi)` ; à droite `Prêt` en vert, le temps restant, ou `À synchroniser` en gris avec l'infobulle `SYNC_TIP`. Bloc vide : `NO_CHAR`. Ticker d'1 s créé dans `OnShow`, annulé dans `OnHide`. `Core.OnChange(Refresh si visible)`.
-  - Clic droit sur une ligne → `StaticPopup_Show("COOLDOWNSMETIERS_FORGET", name)`. Sur confirmation : `ForgetChar`, puis `DataChanged`. Le texte de la confirmation est `FORGET_CONFIRM` ; `FORGET_MENU` sert d'infobulle de la ligne.
+  - `ns.MainFrame.Show()`, `Hide()`, `Toggle()`, `Refresh()`. La frame s'appelle `ProfessionCDFrame` et est ajoutée à `UISpecialFrames`. Largeur 360, hauteur calculée, déplaçable, position enregistrée dans `settings.window` au relâchement, bouton de fermeture `UIPanelCloseButton`. Deux blocs avec icône (`C_Spell.GetSpellTexture`) et titre (`C_Spell.GetSpellName`, sinon `label`). Lignes : nom en couleur de classe + ` (toi)` ; à droite `Prêt` en vert, le temps restant, ou `À synchroniser` en gris avec l'infobulle `SYNC_TIP`. Bloc vide : `NO_CHAR`. Ticker d'1 s créé dans `OnShow`, annulé dans `OnHide`. `Core.OnChange(Refresh si visible)`.
+  - Clic droit sur une ligne → `StaticPopup_Show("PROFESSIONCD_FORGET", name)`. Sur confirmation : `ForgetChar`, puis `DataChanged`. Le texte de la confirmation est `FORGET_CONFIRM` ; `FORGET_MENU` sert d'infobulle de la ligne.
   - `ns.Compartment.FillTooltip(tooltip)` : ajoute titre, `TT_READY`, `TT_NEXT` si `FindNext`, `TT_CLICK` (réutilisé par la tâche 9).
-  - Les trois globaux `CooldownsMetiers_OnCompartmentClick/Enter/Leave`, conformes au §10.1 (`GameTooltip:SetOwner(button, "ANCHOR_LEFT")`, puis `FillTooltip(GameTooltip)` et `Show`).
-  - Slash : `""` → `MainFrame.Toggle()` ; `oublier <Nom>` → `ForgetChar` (message de succès, ou d'introuvable) ; `reset` → `StaticPopup_Show("COOLDOWNSMETIERS_RESET")`, qui remplace `ns.db.chars` par `{}` puis appelle `EnsureChar` et `DataChanged`.
+  - Les trois globaux `ProfessionCD_OnCompartmentClick/Enter/Leave`, conformes au §10.1 (`GameTooltip:SetOwner(button, "ANCHOR_LEFT")`, puis `FillTooltip(GameTooltip)` et `Show`).
+  - Slash : `""` → `MainFrame.Toggle()` ; `oublier <Nom>` → `ForgetChar` (message de succès, ou d'introuvable) ; `reset` → `StaticPopup_Show("PROFESSIONCD_RESET")`, qui remplace `ns.db.chars` par `{}` puis appelle `EnsureChar` et `DataChanged`.
 
 - [ ] **Étape 1 : écrire les tests qui échouent :**
   1. `BuildRows` sur la base de la tâche 6 avec `currentKey = "Jaina-Ysondre"` → ordre `Jaina, Thrall, Uther` pour l'Arcanite, `rows[1].isMe == true`, `rows[3].status == "sync"`.
   2. Point de vigilance 4 : `ForgetChar(db, "thrall")` → `"Thrall-Ysondre"` ; `ForgetChar(db, "Inconnu")` → `nil`.
-  3. `CooldownsMetiers_OnCompartmentEnter("ProfCD", btn)` → `M.tooltip` contient `"Prêtes : 2"` et `"Clic : afficher la liste"` ; `OnCompartmentClick` deux fois → visible puis caché.
-  4. `UISpecialFrames` contient `"CooldownsMetiersFrame"` après le premier `Show`.
-  5. `/cdm reset` → `M.popups[1] == "COOLDOWNSMETIERS_RESET"`, et la base est intacte tant que la confirmation n'est pas appelée.
+  3. `ProfessionCD_OnCompartmentEnter("ProfessionCD", btn)` → `M.tooltip` contient `"Prêtes : 2"` et `"Clic : afficher la liste"` ; `OnCompartmentClick` deux fois → visible puis caché.
+  4. `UISpecialFrames` contient `"ProfessionCDFrame"` après le premier `Show`.
+  5. `/pcd reset` → `M.popups[1] == "PROFESSIONCD_RESET"`, et la base est intacte tant que la confirmation n'est pas appelée.
   6. Globaux : `T.load()` du TOC complet → `M.globalsWritten` ⊆ liste autorisée (test de la tâche 2, maintenant complet).
 - [ ] **Étape 2 : lancer.** Attendu : échecs.
 - [ ] **Étape 3 : implémenter.** Ajouter les fichiers au TOC.
@@ -360,7 +360,7 @@ T.eq(B.AngleFromCursor(500, 400, 500, 500), 270)                     -- jamais n
 -- glisser : M.cursor = {x=600, y=500}, appeler scripts.OnDragStart, puis l'OnUpdate posé, puis OnDragStop
 --   → settings.minimap.angle == 0, et le bouton n'a plus d'OnUpdate
 -- clic : scripts.OnClick(btn, "LeftButton") → fenêtre visible ; une seconde fois → cachée
--- /cdm minimap off → settings.minimap.hide == true, bouton caché ; on → visible
+-- /pcd minimap off → settings.minimap.hide == true, bouton caché ; on → visible
 -- survol : M.tooltip contient "Glisser : déplacer le bouton"
 -- globaux : M.globalsWritten ⊆ liste autorisée (aucun nouveau global)
 ```
@@ -376,7 +376,7 @@ T.eq(B.AngleFromCursor(500, 400, 500, 500), 270)                     -- jamais n
 
 **Fichiers :** créer `README.md` ; relire tous les fichiers.
 
-- [ ] **Étape 1 : écrire `README.md`** en français : installation (copier le dossier `ProfCD` dans `World of Warcraft\_forever_\Interface\AddOns`), le tableau des commandes du §11, le lancement des tests (`luajit tests/run.lua`, `luajit tests/syntax.lua`).
+- [ ] **Étape 1 : écrire `README.md`** en français : installation (copier le dossier `ProfessionCD` dans `World of Warcraft\_forever_\Interface\AddOns`), le tableau des commandes du §11, le lancement des tests (`luajit tests/run.lua`, `luajit tests/syntax.lua`).
 - [ ] **Étape 2 : relire contre la spec.** Relire contre les §13 (règles de code) et §14.3 (critères d'acceptation), et passer `grep` sur `SendChatMessage`, `OnUpdate`, `goto`, `require`, `GetTime()` (usages limités à `C_Spell` et au son) et sur tout texte français écrit en dehors de `Locale.lua`.
 - [ ] **Étape 3 : lancer** `luajit tests/run.lua` et `luajit tests/syntax.lua`. Attendu : `0 échec` et `OK`. Coller la sortie dans le compte rendu.
 - [ ] **Étape 4 : commit** `docs: README et finition`.
@@ -387,5 +387,5 @@ T.eq(B.AngleFromCursor(500, 400, 500, 500), 270)                     -- jamais n
 ## Vérification de bout en bout
 
 1. `luajit tests/run.lua` → `0 échec`. `luajit tests/syntax.lua` → `OK`.
-2. En jeu : point d'arrêt de la tâche 3 (`/cdm debug`), puis recette complète du §14.2 après la tâche 10 : chargement sans « périmé », transmutation avec une échéance d'environ 47 h, `/reload` sans résumé, connexion d'un autre personnage avec résumé, `/cdm debug simuler 30` hors et en combat, survol et clic dans le menu des addons, Échap, bouton de minimap (clic, glisser, position conservée après `/reload`, `/cdm minimap off`/`on`).
+2. En jeu : point d'arrêt de la tâche 3 (`/pcd debug`), puis recette complète du §14.2 après la tâche 10 : chargement sans « périmé », transmutation avec une échéance d'environ 47 h, `/reload` sans résumé, connexion d'un autre personnage avec résumé, `/pcd debug simuler 30` hors et en combat, survol et clic dans le menu des addons, Échap, bouton de minimap (clic, glisser, position conservée après `/reload`, `/pcd minimap off`/`on`).
 3. Cocher les critères d'acceptation du §14.3.

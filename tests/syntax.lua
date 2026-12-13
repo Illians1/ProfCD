@@ -5,7 +5,7 @@
 -- LuaJIT accepte goto (extension 5.2) : d'où le contrôle textuel.
 -- Affiche « OK » (code 0) ou la liste des échecs (code 1).
 
-local TOC = "ProfCD.toc"
+local TOC = "ProfessionCD.toc"
 local FIRST_LINE = "local ADDON_NAME, ns = ..."
 local BOM = "\239\187\191"
 

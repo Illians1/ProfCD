@@ -5,7 +5,7 @@ local L = ns.L
 local Data = {}
 ns.Data = Data
 
--- Version du schéma de CooldownsMetiersDB.
+-- Version du schéma de ProfessionCDDB.
 Data.SCHEMA = 1
 
 -- Ordre d'affichage des recettes.

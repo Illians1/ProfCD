@@ -1,14 +1,14 @@
 -- Tests de Core.lua : base de données, migration, évènements, anti-rebond.
--- Chaque test recharge l'addon depuis ProfCD.toc (T.load() sans argument).
+-- Chaque test recharge l'addon depuis ProfessionCD.toc (T.load() sans argument).
 
 -- Globaux que l'addon a le droit de créer (Contraintes globales du plan).
 local ALLOWED = {
-	CooldownsMetiersDB = true,
-	CooldownsMetiers_OnCompartmentClick = true,
-	CooldownsMetiers_OnCompartmentEnter = true,
-	CooldownsMetiers_OnCompartmentLeave = true,
-	SLASH_COOLDOWNSMETIERS1 = true,
-	CooldownsMetiersFrame = true,
+	ProfessionCDDB = true,
+	ProfessionCD_OnCompartmentClick = true,
+	ProfessionCD_OnCompartmentEnter = true,
+	ProfessionCD_OnCompartmentLeave = true,
+	SLASH_PROFESSIONCD1 = true,
+	ProfessionCDFrame = true,
 }
 
 local function count(t)
@@ -58,24 +58,24 @@ return function(T)
 		T.eq(count(C.InitDB({ schema = 1, chars = "x" }).chars), 0)
 	end)
 
-	T.test("ADDON_LOADED : charge CooldownsMetiersDB", function()
+	T.test("ADDON_LOADED : charge ProfessionCDDB", function()
 		local ns = T.load()
 		ns.Core.Fire("ADDON_LOADED", "AutreAddon")
 		T.eq(ns.db, nil)
-		CooldownsMetiersDB = { schema = 1, settings = { chat = false } }
-		ns.Core.Fire("ADDON_LOADED", "ProfCD")
-		T.eq(CooldownsMetiersDB, ns.db); T.eq(ns.db.settings.chat, false); T.eq(ns.db.settings.banner, true)
+		ProfessionCDDB = { schema = 1, settings = { chat = false } }
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
+		T.eq(ProfessionCDDB, ns.db); T.eq(ns.db.settings.chat, false); T.eq(ns.db.settings.banner, true)
 	end)
 
 	T.test("ADDON_LOADED sans SavedVariables : base neuve", function()
 		local ns = T.load()
-		ns.Core.Fire("ADDON_LOADED", "ProfCD")
-		T.eq(CooldownsMetiersDB, ns.db); T.eq(ns.db.schema, 1)
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
+		T.eq(ProfessionCDDB, ns.db); T.eq(ns.db.schema, 1)
 	end)
 
 	T.test("PLAYER_LOGIN : enregistre le personnage connecté", function()
 		local ns, M = T.load()
-		ns.Core.Fire("ADDON_LOADED", "ProfCD")
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
 		ns.Core.Fire("PLAYER_LOGIN")
 		T.eq(ns.charKey, "Thrall-Ysondre")
 		local c = ns.db.chars["Thrall-Ysondre"]
@@ -187,11 +187,11 @@ return function(T)
 		end
 		local before = {}
 		for k in pairs(_G) do before[k] = true end
-		ns.Core.Fire("ADDON_LOADED", "ProfCD")
+		ns.Core.Fire("ADDON_LOADED", "ProfessionCD")
 		ns.Core.Fire("PLAYER_LOGIN")
 		for k in pairs(_G) do
 			if not before[k] then T.ok(ALLOWED[k], "global non autorisé après les évènements : " .. tostring(k)) end
 		end
-		T.ok(CooldownsMetiersDB ~= nil)
+		T.ok(ProfessionCDDB ~= nil)
 	end)
 end

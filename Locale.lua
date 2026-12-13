@@ -5,8 +5,8 @@ local L = {}
 ns.L = L
 
 -- Général
-L.PREFIX = "[Cooldowns Métiers]"
-L.TITLE = "Cooldowns Métiers"
+L.PREFIX = "[ProfessionCD]"
+L.TITLE = "ProfessionCD"
 L.ARCANITE = "Arcanite"
 L.MOONCLOTH = "Étoffe lunaire"
 
@@ -39,22 +39,22 @@ L.TT_CLICK = "Clic : afficher la liste"
 -- Fenêtre et confirmations
 L.FORGET_MENU = "Oublier ce personnage"
 L.FORGET_CONFIRM = "Oublier %s ?"
-L.RESET_CONFIRM = "Effacer toutes les données de Cooldowns Métiers ?"
+L.RESET_CONFIRM = "Effacer toutes les données de ProfessionCD ?"
 
--- Aide (/cdm aide), une ligne par commande
+-- Aide (/pcd help), une ligne par commande
 L.HELP_HEADER = "Commandes :"
-L.HELP_TOGGLE = "/cdm : ouvre ou ferme la fenêtre"
-L.HELP_HELP = "/cdm aide : liste des commandes"
-L.HELP_TEST = "/cdm test : bannière et son d'exemple"
-L.HELP_DEBUG = "/cdm debug : valeurs brutes des recharges du personnage connecté"
-L.HELP_SIMULATE = "/cdm debug simuler <secondes> : fausse échéance pour tester les alertes"
-L.HELP_SOUND = "/cdm son on|off : active ou coupe le son"
-L.HELP_BANNER = "/cdm banniere on|off : active ou coupe la bannière"
-L.HELP_CHAT = "/cdm chat on|off : active ou coupe les messages de chat"
-L.HELP_FORGET = "/cdm oublier <Nom> : supprime un personnage"
-L.HELP_RESET = "/cdm reset : efface toutes les données, après confirmation"
+L.HELP_TOGGLE = "/pcd : ouvre ou ferme la fenêtre"
+L.HELP_HELP = "/pcd help : liste des commandes"
+L.HELP_TEST = "/pcd test : bannière et son d'exemple"
+L.HELP_DEBUG = "/pcd debug : valeurs brutes des recharges du personnage connecté"
+L.HELP_SIMULATE = "/pcd debug simuler <secondes> : fausse échéance pour tester les alertes"
+L.HELP_SOUND = "/pcd son on|off : active ou coupe le son"
+L.HELP_BANNER = "/pcd banniere on|off : active ou coupe la bannière"
+L.HELP_CHAT = "/pcd chat on|off : active ou coupe les messages de chat"
+L.HELP_FORGET = "/pcd oublier <Nom> : supprime un personnage"
+L.HELP_RESET = "/pcd reset : efface toutes les données, après confirmation"
 
--- /cdm debug
+-- /pcd debug
 L.DEBUG_HEADER = "Débogage : %s"
 L.DEBUG_TIME = "Horloges : GetServerTime %s, GetTime %s"
 L.DEBUG_PROFESSIONS = "Métiers (GetProfessions) :"

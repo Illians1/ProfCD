@@ -41,10 +41,10 @@ function T.test(name, fn)
 	end
 end
 
--- Fichiers listés dans ProfCD.toc, dans l'ordre.
+-- Fichiers listés dans ProfessionCD.toc, dans l'ordre.
 function T.tocFiles()
-	local fh = io.open("ProfCD.toc", "rb")
-	if not fh then error("ProfCD.toc introuvable", 2) end
+	local fh = io.open("ProfessionCD.toc", "rb")
+	if not fh then error("ProfessionCD.toc introuvable", 2) end
 	local files = {}
 	for line in fh:lines() do
 		line = line:gsub("\r$", ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -54,7 +54,7 @@ function T.tocFiles()
 	return files
 end
 
--- Charge les fichiers de l'addon comme le jeu : chunk("ProfCD", ns).
+-- Charge les fichiers de l'addon comme le jeu : chunk("ProfessionCD", ns).
 -- Les globaux créés pendant le chargement sont notés dans M.globalsWritten.
 function T.load(files)
 	M.reset()
@@ -71,7 +71,7 @@ function T.load(files)
 		for _, f in ipairs(files) do
 			local chunk, lerr = loadfile(f)
 			if not chunk then error("chargement de " .. f .. " : " .. tostring(lerr), 0) end
-			chunk("ProfCD", ns)
+			chunk("ProfessionCD", ns)
 		end
 	end)
 	setmetatable(_G, nil)
