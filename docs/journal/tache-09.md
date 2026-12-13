@@ -79,7 +79,11 @@ Message du commit : `feat: bouton de minimap`.
 5. **Disposition** : icône de 20 px en `TOPLEFT` (6, -5), rognée (`SetTexCoord` 0,05–0,95) ; bordure 53 × 53 en `OVERLAY` ancrée `TOPLEFT` ; surbrillance en mode `ADD`. Niveau de la minimap + 8.
 6. **Sans `Minimap`** (frame absente) : pas de bouton, aucune erreur. La commande met quand même le réglage à jour.
 
-## Points à vérifier en jeu
+## Vérification en jeu (13/12/2026)
+
+L'utilisateur a essayé le bouton en jeu : tout est bon. Les points de la liste suivante sont donc vérifiés, textures comprises.
+
+## Points à vérifier en jeu (vérifiés le 13/12/2026)
 
 - Bouton visible sur le bord de la minimap (en bas à gauche par défaut, 225°).
 - Textures : icône d'Alchimie, bordure ronde, surbrillance au survol (§10.4 : « à vérifier en jeu »). Alignement de l'icône dans la bordure.
